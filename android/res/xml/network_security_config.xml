@@ -1,0 +1,5 @@
+<network-security-config>
+  <!-- The native client validates local targets against the Tailscale address range.
+       GitHub update traffic always uses HTTPS with the platform certificate checks. -->
+  <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>
