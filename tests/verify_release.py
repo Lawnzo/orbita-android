@@ -15,11 +15,11 @@ def fetch(url):
 
 
 def main():
-    defaults = (ROOT / "android/src/br/com/lucas/pcremote/ConnectionDefaults.java").read_text()
+    defaults = (ROOT / "android/src/br/com/lucas/pcremote/ConnectionDefaults.java").read_text(encoding="utf-8")
     assert 'PC="",RELAY=""' in defaults, "Public build contains default connection targets"
     own_source = ROOT / "android/src/br/com/lucas/pcremote"
     for file in own_source.glob("*.java"):
-        assert not re.search(r"\b100\.\d+\.\d+\.\d+\b", file.read_text()), file.name
+        assert not re.search(r"\b100\.\d+\.\d+\.\d+\b", file.read_text(encoding="utf-8")), file.name
     release = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases/latest"))
     assert not release["draft"] and not release["prerelease"]
     assets = {asset["name"]: asset["browser_download_url"] for asset in release["assets"]}
