@@ -1,6 +1,6 @@
 # Órbita
 
-Seu PC, por perto. Cliente Android pessoal para energia e acesso remoto por uma rede Tailscale.
+Cliente Android para comandos de energia e acesso remoto por uma rede Tailscale.
 
 ## Atualizações
 
@@ -34,3 +34,11 @@ A conexão inicial com o intermediário tem mais tempo para estabelecer o túnel
 Transmissão acelerada dentro do Órbita, com perfis de 1080p/60 FPS, 720p/60 FPS e 1080p/30 FPS. A taxa exibida durante a sessão corresponde aos quadros apresentados pelo aparelho; a taxa efetiva depende da rede e da capacidade de decodificação. Requer o componente Windows compatível com vídeo acelerado. Instalações anteriores continuam usando o modo compatível.
 
 A imagem começa em **Ajustar**, mostrando a área de trabalho inteira. **Esticar** ocupa a área disponível sem recortar, alterando a proporção. **Ampliar** permite zoom com recorte explícito. Entrar em tela cheia preserva a opção escolhida, e o botão móvel permite sair sem perder a orientação anterior.
+
+## Versão 1.6
+
+A navegação foi dividida em **Computador**, **Atividade** e **Ajustes**. A tela principal mostra o estado do computador, acesso à transmissão e os botões Ligar PC e Energia. Preferências e pareamento ficam nos ajustes; as opções de exibição da transmissão ficam agrupadas em um painel.
+
+O histórico local registra horário, etapa e resultado dos pedidos. No comando de ligar, a confirmação de envio pelo notebook aparece separada da resposta do PC. Até que o agente do PC responda, o estado continua aguardando confirmação; após 90 segundos sem resposta, o aplicativo informa que não foi possível confirmar a inicialização. O envio não é repetido automaticamente. A espera continua ao navegar pelas abas ou reabrir o aplicativo.
+
+O histórico guarda no máximo 100 registros no armazenamento privado do Android, pode ser limpo na aba Atividade e não inclui credenciais nem endereços. Não é enviado ao GitHub. Esta versão não exige atualização do componente Windows.
