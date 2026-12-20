@@ -21,3 +21,10 @@ Requer Python 3.10+, JDK 21, Android SDK plataforma 36 e build-tools 36.1.0. Def
 ## Licenças
 
 Os arquivos próprios deste cliente são distribuídos sob MPL-2.0. O noVNC e os componentes incluídos mantêm seus avisos e licenças em `android/assets/novnc/`.
+
+
+## Versão 1.4
+
+Conexões e Ajustes ficam em gavetas recolhíveis. A interface principal fica à esquerda no modo paisagem. A transmissão acompanha a rotação sem reconstruir a sessão; a saída restaura a orientação anterior. Tela cheia oculta as barras do Android e oferece um botão flutuante arrastável para sair com um toque.
+
+A conexão inicial com o intermediário tem mais tempo para estabelecer o túnel; somente a consulta inicial pode ser repetida, nunca um pedido de energia com resultado incerto. Recusas de autorização aparecem de forma explícita. Reiniciar e os demais controles de energia só ficam disponíveis após a autenticação do próprio PC. O agente Windows atualizado fornece o resultado do pedido ao sistema.
