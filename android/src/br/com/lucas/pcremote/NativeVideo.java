@@ -1,0 +1,198 @@
+package br.com.lucas.pcremote;
+
+import android.content.Context;
+import android.view.SurfaceHolder;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
+import android.media.MediaFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Surface;
+import android.view.SurfaceView;
+import android.widget.FrameLayout;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.handshake.ServerHandshake;
+import org.java_websocket.protocols.Protocol;
+import java.net.URI;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/** H.264 goes directly to Android's decoder and GPU surface, never through a JS canvas. */
+final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
+    static { System.setProperty("slf4j.provider", "org.slf4j.nop.NOPServiceProvider"); }
+    interface Events { void event(JSONObject value); }
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final FrameLayout viewport;
+    private final SurfaceView texture;
+    private final Events events;
+    private volatile Surface outputSurface;
+    private volatile Session current;
+    private Session lastSession;
+
+    NativeVideo(Context context,Events events){
+        super(context);this.events=events;setClipChildren(true);
+        viewport=new FrameLayout(context);viewport.setClipChildren(true);addView(viewport,new LayoutParams(1,1));
+        texture=new SurfaceView(context);texture.getHolder().addCallback(this);
+        viewport.addView(texture,new LayoutParams(1,1));
+    }
+    void position(String json){
+        try{
+            JSONArray a=new JSONArray(json);if(a.length()!=8)return;int[] n=new int[8];
+            for(int i=0;i<8;i++){double v=a.getDouble(i);if(Double.isNaN(v)||Double.isInfinite(v)||Math.abs(v)>30000)return;n[i]=(int)Math.round(v);}
+            if(n[2]<1||n[3]<1||n[6]<1||n[7]<1)return;
+            ui.post(()->{LayoutParams stage=new LayoutParams(n[2],n[3]);stage.leftMargin=n[0];stage.topMargin=n[1];viewport.setLayoutParams(stage);
+                LayoutParams image=new LayoutParams(n[6],n[7]);image.leftMargin=n[4]-n[0];image.topMargin=n[5]-n[1];texture.setLayoutParams(image);});
+        }catch(Exception ignored){}
+    }
+    void start(JSONObject ticket){
+        Session previous=current!=null?current:lastSession;pause();
+        try{
+            String endpoint=ticket.getString("endpoint"),value=ticket.getString("ticket");
+            if(!value.matches("[A-Za-z0-9_-]{16,128}"))throw new IllegalArgumentException();
+            Session next=new Session(new URI(endpoint+"/video?ticket="+value),previous);
+            current=next;next.worker.start();next.socket.connect();
+        }catch(Exception ignored){emitError("Não foi possível abrir o vídeo nativo. Use WebView em Exibição.");}
+    }
+    void pause(){Session s=current;current=null;if(s!=null){lastSession=s;s.stop();}}
+    void input(byte[] bytes){
+        Session s=current;if(s==null||!s.socket.isOpen())return;
+        boolean key=bytes.length==8&&bytes[0]==4&&(bytes[1]==0||bytes[1]==1)&&bytes[2]==0&&bytes[3]==0;
+        boolean mouse=bytes.length==6&&bytes[0]==5&&(bytes[1]&255)<128;
+        if(key||mouse)try{s.socket.send(bytes);}catch(Exception ignored){}
+    }
+    private void emitError(String text){try{JSONObject e=new JSONObject().put("type","error").put("message",text);ui.post(()->events.event(e));}catch(Exception ignored){}}
+    @Override public void surfaceCreated(SurfaceHolder holder){outputSurface=holder.getSurface();}
+    @Override public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){outputSurface=holder.getSurface();}
+    @Override public void surfaceDestroyed(SurfaceHolder holder){pause();outputSurface=null;}
+
+    private static final class Packet {
+        final byte[] bytes;final long timestamp,received;final boolean key;
+        Packet(byte[] bytes,long timestamp,boolean key){this.bytes=bytes;this.timestamp=timestamp;this.key=key;received=SystemClock.elapsedRealtimeNanos();}
+    }
+    static byte[][] parameters(byte[] data){
+        byte[] sps=null,pps=null;
+        for(int i=0;i<data.length-4;i++){
+            int start=-1;if(data[i]==0&&data[i+1]==0&&data[i+2]==1)start=i+3;
+            else if(i+4<data.length&&data[i]==0&&data[i+1]==0&&data[i+2]==0&&data[i+3]==1)start=i+4;
+            if(start<0)continue;int end=start+1;
+            while(end<data.length-3&&!(data[end]==0&&data[end+1]==0&&(data[end+2]==1||(data[end+2]==0&&data[end+3]==1))))end++;
+            if(end>=data.length-3)end=data.length;
+            int type=data[start]&31;
+            if(type==7||type==8){byte[] nal=new byte[end-start+4];nal[3]=1;System.arraycopy(data,start,nal,4,end-start);if(type==7)sps=nal;else pps=nal;}
+            i=end-1;
+        }
+        return sps!=null&&pps!=null?new byte[][]{sps,pps}:null;
+    }
+    private static boolean hardware(MediaCodecInfo info){
+        if(Build.VERSION.SDK_INT>=29)return info.isHardwareAccelerated();
+        String n=info.getName().toLowerCase(java.util.Locale.ROOT);
+        return !n.startsWith("omx.google.")&&!n.startsWith("c2.android.")&&!n.contains(".sw.");
+    }
+    private static MediaCodecInfo choose(int width,int height,int fps){
+        MediaCodecInfo fallback=null,hardwareFallback=null;
+        for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()){
+            if(info.isEncoder())continue;
+            try{
+                MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType("video/avc").getVideoCapabilities();
+                if(!caps.isSizeSupported(width,height))continue;
+                if(hardware(info)){if(caps.areSizeAndRateSupported(width,height,fps))return info;if(hardwareFallback==null)hardwareFallback=info;}
+                else if(fallback==null)fallback=info;
+            }catch(Exception ignored){}
+        }
+        if(hardwareFallback!=null)return hardwareFallback;
+        if(fallback!=null)return fallback;
+        throw new IllegalStateException("No compatible AVC decoder");
+    }
+
+    private final class Session {
+        final ArrayBlockingQueue<Packet> queue=new ArrayBlockingQueue<>(6);
+        final WebSocketClient socket;final Thread worker;final Session previous;
+        volatile boolean stopped=false;volatile JSONObject metadata;volatile long outputs=0;
+        private boolean waitingKey=true,ready=false;
+        private volatile long incoming=0,bytes=0,presentations=0;
+        private long lastStat=SystemClock.elapsedRealtime();
+        private long lastIncoming=0,lastOutputs=0,lastPresentations=0,lastBytes=0;
+        private double decodeMs=0;private String decoderName="";private boolean accelerated=false;
+        Session(URI uri,Session previous){
+            this.previous=previous;
+            Map<String,String> headers=new HashMap<>();headers.put("Origin","https://appassets.androidplatform.net");
+            socket=new WebSocketClient(uri,new Draft_6455(Collections.emptyList(),Collections.singletonList(new Protocol("binary")),2*1024*1024),headers,5000){
+                @Override public void onOpen(ServerHandshake h){}
+                @Override public void onMessage(String text){
+                    if(stopped||text.length()>8192)return;
+                    try{JSONObject m=new JSONObject(text);if("video".equals(m.optString("type"))){int w=m.getInt("width"),h=m.getInt("height"),fps=m.getInt("fps");if(w<16||h<16||w>4096||h>4096||fps<1||fps>120)throw new IllegalArgumentException();metadata=m;emit(m);}else if("error".equals(m.optString("type")))fail("O PC não conseguiu iniciar a captura. Tente conectar novamente.");}catch(Exception ignored){fail("Metadados de vídeo inválidos.");}
+                }
+                @Override public void onMessage(ByteBuffer data){
+                    if(stopped||data.remaining()<10||data.remaining()>2*1024*1024)return;
+                    boolean key=data.get()!=0;long stamp=data.getLong();if(stamp<0)return;byte[] payload=new byte[data.remaining()];data.get(payload);
+                    synchronized(queue){
+                        incoming++;bytes+=payload.length;
+                        if(waitingKey&&!key)return;
+                        if(queue.remainingCapacity()==0){queue.clear();waitingKey=true;if(!key)return;}
+                        if(key)waitingKey=false;
+                        queue.offer(new Packet(payload,stamp,key));
+                    }
+                }
+                @Override public void onClose(int code,String reason,boolean remote){if(!stopped){stopped=true;worker.interrupt();try{emit(new JSONObject().put("type","closed"));}catch(Exception ignored){}}}
+                @Override public void onError(Exception error){if(!stopped)fail("Não foi possível manter a conexão do vídeo nativo.");}
+            };
+            socket.setTcpNoDelay(true);socket.setConnectionLostTimeout(20);
+            worker=new Thread(this::decode,"Orbita-Decoder");
+        }
+        void emit(JSONObject event){ui.post(()->{if(current==this)events.event(event);});}
+        void fail(String detail){try{emit(new JSONObject().put("type","error").put("message",detail));}catch(Exception ignored){}stop();}
+        void stop(){stopped=true;queue.clear();worker.interrupt();try{socket.close();}catch(Exception ignored){}}
+        void presented(){
+            presentations++;
+            if(!ready){ready=true;try{emit(new JSONObject().put("type","ready").put("decoder",decoderName).put("hardware",accelerated));}catch(Exception ignored){}}
+        }
+        void stats(){
+            long now=SystemClock.elapsedRealtime(),elapsed=now-lastStat;if(elapsed<2000)return;
+            try{JSONObject e=new JSONObject().put("type","stats").put("receivedFps",Math.round((incoming-lastIncoming)*1000.0/elapsed))
+                .put("decodedFps",Math.round((outputs-lastOutputs)*1000.0/elapsed)).put("presentedFps",Math.round((presentations-lastPresentations)*1000.0/elapsed))
+                .put("decodeMs",Math.round(decodeMs*10)/10.0).put("mbps",Math.round((bytes-lastBytes)*8000.0/elapsed/1e6*10)/10.0)
+                .put("decoder",decoderName).put("hardware",accelerated).put("queue",queue.size());emit(e);}catch(Exception ignored){}
+            lastStat=now;lastIncoming=incoming;lastOutputs=outputs;lastPresentations=presentations;lastBytes=bytes;
+        }
+        void decode(){
+            MediaCodec codec=null;LinkedHashMap<Long,Long> arrivals=new LinkedHashMap<>();
+            try{
+                if(previous!=null&&previous.worker.isAlive()){previous.worker.join(1500);if(previous.worker.isAlive())throw new IllegalStateException();}
+                MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();Packet pending=null;
+                while(!stopped){
+                    if(metadata==null||outputSurface==null){Thread.sleep(5);continue;}
+                    if(pending==null)pending=queue.poll(2,TimeUnit.MILLISECONDS);
+                    if(codec==null&&pending!=null){
+                        if(!pending.key){pending=null;continue;}byte[][] csd=parameters(pending.bytes);if(csd==null){pending=null;continue;}
+                        int w=metadata.getInt("width"),h=metadata.getInt("height"),fps=metadata.getInt("fps");MediaCodecInfo selected=choose(w,h,fps);decoderName=selected.getName();accelerated=hardware(selected);
+                        MediaFormat format=MediaFormat.createVideoFormat("video/avc",w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setFloat(MediaFormat.KEY_OPERATING_RATE,fps);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
+                        format.setByteBuffer("csd-0",ByteBuffer.wrap(csd[0]));format.setByteBuffer("csd-1",ByteBuffer.wrap(csd[1]));
+                        if(Build.VERSION.SDK_INT>=30&&selected.getCapabilitiesForType("video/avc").isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency))format.setInteger(MediaFormat.KEY_LOW_LATENCY,1);
+                        codec=MediaCodec.createByCodecName(decoderName);codec.configure(format,outputSurface,null,0);codec.setOnFrameRenderedListener((c,pts,time)->{if(!stopped)presented();},ui);codec.start();
+                    }
+                    if(codec==null)continue;
+                    if(pending!=null){int index=codec.dequeueInputBuffer(0);if(index>=0){ByteBuffer input=codec.getInputBuffer(index);if(input==null||input.capacity()<pending.bytes.length)throw new IllegalStateException();input.clear();input.put(pending.bytes);arrivals.put(pending.timestamp,pending.received);while(arrivals.size()>128)arrivals.remove(arrivals.keySet().iterator().next());codec.queueInputBuffer(index,0,pending.bytes.length,pending.timestamp,pending.key?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);pending=null;}else Thread.sleep(1);}
+                    for(int index=codec.dequeueOutputBuffer(info,0);index>=0;index=codec.dequeueOutputBuffer(info,0)){
+                        Long received=arrivals.remove(info.presentationTimeUs);if(received!=null){double duration=(SystemClock.elapsedRealtimeNanos()-received)/1e6;decodeMs=decodeMs==0?duration:decodeMs*.85+duration*.15;}
+                        codec.releaseOutputBuffer(index,true);outputs++;
+                    }
+                    stats();
+                }
+            }catch(InterruptedException ignored){}
+            catch(Exception ignored){if(!stopped)fail("Não foi possível decodificar o vídeo nativo. Escolha WebView em Exibição.");}
+            finally{if(codec!=null){try{codec.stop();}catch(Exception ignored){}try{codec.release();}catch(Exception ignored){}}try{socket.close();}catch(Exception ignored){}}
+        }
+    }
+}

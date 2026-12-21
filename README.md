@@ -18,9 +18,13 @@ Interface clara/escura, preenchimento e ajuste da tela, zoom, tela cheia, teclad
 
 Requer Python 3.10+, JDK 21, Android SDK plataforma 36 e build-tools 36.1.0. Defina `JAVA_HOME`, `ANDROID_HOME`, `ORBITA_KEYSTORE` e `ORBITA_KEYSTORE_PASSWORD`; a chave deve ficar fora do repositório. Execute `python build.py`. Preserve a chave original para que futuras versões possam atualizar as anteriores. O build não gera nem envia chaves ao GitHub.
 
+As dependências Java versionadas em `android/libs` são incluídas pelo compilador e pelo D8. Suas origens e SHA-256 estão em `provenance.json`; as licenças estão em `android/assets/licenses`. As telas e ferramentas de teste locais não fazem parte do APK público.
+
 ## Licenças
 
 Os arquivos próprios deste cliente são distribuídos sob MPL-2.0. O noVNC e os componentes incluídos mantêm seus avisos e licenças em `android/assets/novnc/`.
+
+Java-WebSocket e SLF4J mantêm suas licenças MIT e avisos em `android/assets/licenses/`.
 
 
 ## Versão 1.4
@@ -50,3 +54,13 @@ No vídeo acelerado, o cursor passa a ser apresentado localmente quando o compon
 O cliente limita o acúmulo de trabalho de decodificação e retoma a imagem em um quadro de referência após sobrecarga. O componente de captura compatível usa saída de baixa latência e quadros de referência mais frequentes. As taxas dos perfis são metas; FPS e latência reais dependem do dispositivo e da rede.
 
 Tablets largos usam navegação lateral, controles à esquerda e atividade recente à direita. Celulares preservam a interface compacta. **Exibição → Preencher** ocupa toda a área disponível, adaptando a proporção, e a escolha fica salva no próprio aparelho. **Ajustar** preserva a proporção do desktop. Identificar a resolução do Android não muda a resolução do Windows; resolução nativa exige um modo de desktop compatível.
+
+## Versão 1.8
+
+O caminho de vídeo padrão usa MediaCodec e SurfaceView. O decodificador recebe H.264 diretamente e libera os quadros imediatamente na superfície Android; o WebView apresenta os controles e trata a entrada, sem copiar cada quadro para um canvas. A seleção dá preferência ao decodificador de hardware que suporta o tamanho e a taxa solicitados, e habilita baixa latência quando o codec oferece esse recurso. O renderizador por WebView e o modo compatível permanecem disponíveis.
+
+O perfil inicial é 1080p/60. Os perfis são escolhidos explicitamente em Ajustes ou Exibição. Os diagnósticos distinguem FPS recebidos, decodificados e renderizados na superfície, tempo de processamento e taxa de dados. As notificações de renderização do Android podem ser agrupadas ou atrasadas; esses números são aproximados e não medem a latência completa do toque à tela. O modo de decodificação identifica hardware ou software e o histórico guarda amostras periódicas, sem imagens ou dados digitados.
+
+O capturador compatível utiliza NVENC, B-frames desativados, buffers pequenos e 10 Mbps no perfil 1080p/60. A taxa de quadros final continua dependente do Android e da rede. A validação usa padrões sintéticos: os testes do codificador alcançaram 60 FPS; o emulador não representa o desempenho dos aparelhos físicos.
+
+Referências consultadas: [superfícies Android](https://developer.android.com/media/media3/ui/surface), [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) e [guia NVIDIA/FFmpeg](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.0/ffmpeg-with-nvidia-gpu/index.html).
