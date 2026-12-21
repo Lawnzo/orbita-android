@@ -42,3 +42,11 @@ A navegação foi dividida em **Computador**, **Atividade** e **Ajustes**. A tel
 O histórico local registra horário, etapa e resultado dos pedidos. No comando de ligar, a confirmação de envio pelo notebook aparece separada da resposta do PC. Até que o agente do PC responda, o estado continua aguardando confirmação; após 90 segundos sem resposta, o aplicativo informa que não foi possível confirmar a inicialização. O envio não é repetido automaticamente. A espera continua ao navegar pelas abas ou reabrir o aplicativo.
 
 O histórico guarda no máximo 100 registros no armazenamento privado do Android, pode ser limpo na aba Atividade e não inclui credenciais nem endereços. Não é enviado ao GitHub. Esta versão não exige atualização do componente Windows.
+
+## Versão 1.7
+
+No vídeo acelerado, o cursor passa a ser apresentado localmente quando o componente Windows de captura compatível está instalado. A imagem de vídeo não contém uma segunda cópia atrasada do cursor. Em componentes anteriores, o cliente esconde o cursor local para evitar a sobreposição. Os movimentos do mouse são limitados e agrupados pela posição mais recente, sem depender do próximo desenho da imagem; pressionar e soltar botões têm envio imediato.
+
+O cliente limita o acúmulo de trabalho de decodificação e retoma a imagem em um quadro de referência após sobrecarga. O componente de captura compatível usa saída de baixa latência e quadros de referência mais frequentes. As taxas dos perfis são metas; FPS e latência reais dependem do dispositivo e da rede.
+
+Tablets largos usam navegação lateral, controles à esquerda e atividade recente à direita. Celulares preservam a interface compacta. **Exibição → Preencher** ocupa toda a área disponível, adaptando a proporção, e a escolha fica salva no próprio aparelho. **Ajustar** preserva a proporção do desktop. Identificar a resolução do Android não muda a resolução do Windows; resolução nativa exige um modo de desktop compatível.

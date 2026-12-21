@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
     private AppUpdates updates;
     private ActivityLog activity;
     private int page=0;
+    private boolean wideLayout=false;
+    private LinearLayout recentActivity;
     private long wakeWaitSince=0;
     private String powerFailureSeen="";
     private static String endpoint(String value){if(!value.matches("http://[0-9.]+:(8770|8765)"))throw new IllegalArgumentException("Use o endereço Tailscale com a porta indicada.");try{URI uri=new URI(value);String[] octets=uri.getHost().split("\\.");if(octets.length!=4)throw new Exception();int a=Integer.parseInt(octets[0]),b=Integer.parseInt(octets[1]);for(String octet:octets)if(Integer.parseInt(octet)>255)throw new Exception();if(a!=100||b<64||b>127)throw new Exception();return value;}catch(Exception e){throw new IllegalArgumentException("O endereço precisa pertencer à sua rede Tailscale.");}}
@@ -76,24 +78,29 @@ public class MainActivity extends Activity {
         String safe=detail==null?"":detail;
         if(!token.isEmpty())safe=safe.replace(token,"[credencial]");
         final String value=safe;
-        runOnUiThread(()->{activity.add(action,status,value);if(page==1&&screen==null)home();});
+        runOnUiThread(()->{activity.add(action,status,value);if(page==1&&screen==null)home();else if(page==0&&recentActivity!=null)renderRecentActivity();});
+    }
+    private LinearLayout navigation(){
+        LinearLayout nav=new LinearLayout(this);nav.setOrientation(wideLayout?1:0);nav.setPadding(dp(12),dp(wideLayout?22:6),dp(12),dp(6));nav.setBackgroundColor(CARD);
+        if(wideLayout){TextView brand=label("Órbita",22,INK,true);brand.setPadding(dp(14),0,0,dp(28));nav.addView(brand);}
+        String[] tabs={"Computador","Atividade","Ajustes"};
+        for(int i=0;i<tabs.length;i++){final int index=i;Button tab=new Button(this);tab.setText(tabs[i]);tab.setAllCaps(false);tab.setTextSize(13);tab.setTextColor(page==i?VIOLET:MUTED);tab.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));tab.setBackground(shape(page==i?(light?0xffeeeafa:0xff29283e):CARD,12));tab.setStateListAnimator(null);tab.setPadding(dp(wideLayout?14:6),0,dp(6),0);tab.setGravity((wideLayout?Gravity.START:Gravity.CENTER_HORIZONTAL)|Gravity.CENTER_VERTICAL);tab.setSelected(page==i);tab.setContentDescription(tabs[i]+(page==i?", selecionado":""));LinearLayout.LayoutParams lp=wideLayout?new LinearLayout.LayoutParams(-1,dp(50)):new LinearLayout.LayoutParams(0,dp(48),1);if(wideLayout)lp.bottomMargin=dp(8);nav.addView(tab,lp);tab.setOnClickListener(v->{page=index;home();});}
+        return nav;
     }
     private LinearLayout pageFrame(String title){
-        powerButtons.clear();pcState=null;relayState=null;screenButton=null;wakeButton=null;powerHint=null;
-        LinearLayout outer=new LinearLayout(this);outer.setOrientation(1);outer.setGravity(Gravity.START);outer.setBackgroundColor(BG);
-        int width=Math.min(getResources().getDisplayMetrics().widthPixels,dp(680));
+        powerButtons.clear();pcState=null;relayState=null;screenButton=null;wakeButton=null;powerHint=null;recentActivity=null;
+        wideLayout=getResources().getConfiguration().smallestScreenWidthDp>=600&&getResources().getDisplayMetrics().widthPixels>=dp(840);
+        LinearLayout outer=new LinearLayout(this);outer.setOrientation(wideLayout?0:1);outer.setGravity(Gravity.START);outer.setBackgroundColor(BG);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        LinearLayout column=new LinearLayout(this);column.setOrientation(1);column.setPadding(dp(20),dp(18),dp(20),dp(24));
-        scroll.addView(column,new ScrollView.LayoutParams(-1,-2));outer.addView(scroll,new LinearLayout.LayoutParams(width,0,1));
+        LinearLayout column=new LinearLayout(this);column.setOrientation(1);column.setPadding(dp(wideLayout?28:20),dp(18),dp(wideLayout?28:20),dp(24));
+        scroll.addView(column,new ScrollView.LayoutParams(-1,-2));
+        if(wideLayout){outer.addView(navigation(),new LinearLayout.LayoutParams(dp(176),-1));outer.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));}
+        else{outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));outer.addView(navigation(),new LinearLayout.LayoutParams(-1,-2));}
         LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.addView(label(title,24,INK,true),new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(label(page==0&&wideLayout?"Computador":title,24,INK,true),new LinearLayout.LayoutParams(0,-2,1));
         if(page==0){Button update=new Button(this);update.setText("Atualizar");update.setAllCaps(false);update.setTextSize(13);update.setTextColor(VIOLET);update.setBackgroundColor(Color.TRANSPARENT);update.setContentDescription("Atualizar estado do computador");heading.addView(update,new LinearLayout.LayoutParams(-2,dp(48)));update.setOnClickListener(v->{record("Conexão","Verificando","Consultando o estado do PC e do notebook.");refresh();});}
         if(page==1){Button clear=new Button(this);clear.setText("Limpar");clear.setAllCaps(false);clear.setTextSize(13);clear.setTextColor(MUTED);clear.setBackgroundColor(Color.TRANSPARENT);heading.addView(clear,new LinearLayout.LayoutParams(-2,dp(48)));clear.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Limpar atividade?").setMessage("O histórico será removido apenas deste aparelho.").setNegativeButton("Cancelar",null).setPositiveButton("Limpar",(d,w)->{activity.clear();home();}).show());}
-        column.addView(heading);
-        LinearLayout nav=new LinearLayout(this);nav.setPadding(dp(12),dp(6),dp(12),dp(6));nav.setBackgroundColor(CARD);
-        String[] tabs={"Computador","Atividade","Ajustes"};
-        for(int i=0;i<tabs.length;i++){final int index=i;Button tab=new Button(this);tab.setText(tabs[i]);tab.setAllCaps(false);tab.setTextSize(13);tab.setTextColor(page==i?VIOLET:MUTED);tab.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));tab.setBackground(shape(page==i?(light?0xffeeeafa:0xff29283e):CARD,12));tab.setStateListAnimator(null);tab.setPadding(dp(6),0,dp(6),0);tab.setSelected(page==i);tab.setContentDescription(tabs[i]+(page==i?", selecionado":""));nav.addView(tab,new LinearLayout.LayoutParams(0,dp(48),1));tab.setOnClickListener(v->{page=index;home();});}
-        outer.addView(nav,new LinearLayout.LayoutParams(width,-2));setContentView(outer);return column;
+        column.addView(heading);setContentView(outer);return column;
     }
     private void section(LinearLayout parent,String title){TextView text=label(title,12,MUTED,true);text.setPadding(dp(2),dp(24),0,dp(6));parent.addView(text);}
     private void settingRow(LinearLayout parent,String title,String detail,Runnable action){
@@ -105,7 +112,9 @@ public class MainActivity extends Activity {
         if(page==0)computerPage(column);else if(page==1)activityPage(column);else settingsPage(column);
     }
     private void computerPage(LinearLayout column){
-        LinearLayout device=card(column);device.setPadding(dp(20),dp(20),dp(20),dp(20));
+        LinearLayout primary=column,side=null;
+        if(wideLayout){LinearLayout dashboard=new LinearLayout(this);column.addView(dashboard);primary=new LinearLayout(this);primary.setOrientation(1);side=new LinearLayout(this);side.setOrientation(1);LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1.05f);left.rightMargin=dp(24);dashboard.addView(primary,left);dashboard.addView(side,new LinearLayout.LayoutParams(0,-2,1f));}
+        LinearLayout device=card(primary);device.setPadding(dp(20),dp(20),dp(20),dp(20));
         device.addView(label(computerName,25,INK,true));
         pcState=label("Verificando estado…",14,MUTED,false);device.addView(pcState);
         screenButton=actionButton(device,"Abrir tela",VIOLET,light?Color.WHITE:BG,()->openScreen());screenButton.setEnabled(false);screenButton.setAlpha(.45f);
@@ -116,10 +125,18 @@ public class MainActivity extends Activity {
         Button energy=actionButton(second,"Energia",secondary,INK,()->{});energy.setEnabled(pcAuthenticated&&!powerPending);energy.setAlpha(pcAuthenticated?1f:.45f);powerButtons.add(energy);energy.setOnClickListener(v->powerMenu(energy));
         powerHint=label("Disponível quando o PC estiver conectado.",12,MUTED,false);powerHint.setVisibility(pcAuthenticated?View.GONE:View.VISIBLE);device.addView(powerHint);
         message=new Feedback();device.addView(message);if(wakeWaitSince>0)message.setText("Envio confirmado. Aguardando o PC responder…");
-        section(column,"Conexão");LinearLayout connection=new LinearLayout(this);connection.setOrientation(1);connection.setPadding(dp(4),0,dp(4),0);column.addView(connection);relayState=label("Notebook: verificando…",13,MUTED,false);connection.addView(relayState);
-        if(PC.isEmpty()||RELAY.isEmpty())settingRow(column,"Configurar conexão","Endereços do PC e do notebook",()->connectionDialog());
-        else if(token.isEmpty())settingRow(column,"Parear aparelho","Autorizar acesso ao computador",()->pairDialog());
+        section(primary,"Conexão");LinearLayout connection=new LinearLayout(this);connection.setOrientation(1);connection.setPadding(dp(4),0,dp(4),0);primary.addView(connection);relayState=label("Notebook: verificando…",13,MUTED,false);connection.addView(relayState);
+        if(PC.isEmpty()||RELAY.isEmpty())settingRow(primary,"Configurar conexão","Endereços do PC e do notebook",()->connectionDialog());
+        else if(token.isEmpty())settingRow(primary,"Parear aparelho","Autorizar acesso ao computador",()->pairDialog());
+        if(wideLayout){recentActivity=card(side);renderRecentActivity();}
         refresh();
+    }
+    private void renderRecentActivity(){
+        if(recentActivity==null)return;recentActivity.removeAllViews();recentActivity.addView(label("Atividade recente",17,INK,true));JSONArray entries=activity.snapshot();
+        if(entries.length()==0){recentActivity.addView(label("Nenhum comando recente.",13,MUTED,false));}
+        java.text.SimpleDateFormat clock=new java.text.SimpleDateFormat("dd/MM · HH:mm:ss",java.util.Locale.getDefault());
+        for(int i=entries.length()-1;i>=Math.max(0,entries.length()-4);i--){JSONObject event=entries.optJSONObject(i);if(event==null)continue;TextView stage=label(event.optString("action")+" · "+event.optString("status"),13,INK,true);stage.setPadding(0,dp(14),0,dp(3));recentActivity.addView(stage);TextView detail=label(event.optString("detail"),12,MUTED,false);detail.setMaxLines(3);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);recentActivity.addView(detail);recentActivity.addView(label(clock.format(new java.util.Date(event.optLong("time"))),11,MUTED,false));}
+        Button all=button(recentActivity,"Ver atividade",()->{page=1;home();});all.setTextColor(VIOLET);
     }
     private void powerMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);String[] labels={"Suspender","Reiniciar","Desligar"};String[] actions={"suspender","reiniciar","desligar"};
@@ -136,11 +153,15 @@ public class MainActivity extends Activity {
     }
     private void settingsPage(LinearLayout column){
         message=new Feedback();column.addView(message);
-        section(column,"Conexão");settingRow(column,"Endereços","PC e notebook",()->connectionDialog());settingRow(column,"Pareamento",token.isEmpty()?"Não pareado":"Aparelho autorizado",()->pairDialog());
-        if(!token.isEmpty())settingRow(column,"Remover pareamento","Revogar o acesso deste aparelho",()->new AlertDialog.Builder(this).setTitle("Remover pareamento?").setMessage("Será necessário um novo código do PC para conectar novamente.").setNegativeButton("Cancelar",null).setPositiveButton("Remover",(d,w)->{token="";getPreferences(0).edit().remove("iv").remove("credential").apply();record("Pareamento","Removido","A credencial foi removida deste aparelho.");home();}).show());
-        section(column,"Preferências");settingRow(column,"Aparência",light?"Clara":"Escura",()->new AlertDialog.Builder(this).setTitle("Aparência").setSingleChoiceItems(new String[]{"Clara","Escura"},light?0:1,(dialog,index)->{dialog.dismiss();theme(index==0?"light":"dark");}).setNegativeButton("Cancelar",null).show());
-        settingRow(column,"Transmissão",getPreferences(0).getString("stream_mode","auto").equals("vnc")?"Compatibilidade":"Vídeo acelerado",()->new AlertDialog.Builder(this).setTitle("Transmissão").setSingleChoiceItems(new String[]{"Vídeo acelerado","Compatibilidade"},getPreferences(0).getString("stream_mode","auto").equals("vnc")?1:0,(dialog,index)->{getPreferences(0).edit().putString("stream_mode",index==0?"auto":"vnc").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
-        section(column,"Aplicativo");settingRow(column,"Verificar atualizações","Versão "+appVersion(),()->updates.check());
+        LinearLayout connection=column,preferences=column;
+        if(wideLayout){LinearLayout groups=new LinearLayout(this);column.addView(groups);connection=new LinearLayout(this);connection.setOrientation(1);preferences=new LinearLayout(this);preferences.setOrientation(1);LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.rightMargin=dp(24);groups.addView(connection,left);groups.addView(preferences,new LinearLayout.LayoutParams(0,-2,1));}
+        section(connection,"Conexão");settingRow(connection,"Endereços","PC e notebook",()->connectionDialog());settingRow(connection,"Pareamento",token.isEmpty()?"Não pareado":"Aparelho autorizado",()->pairDialog());
+        if(!token.isEmpty())settingRow(connection,"Remover pareamento","Revogar o acesso deste aparelho",()->new AlertDialog.Builder(this).setTitle("Remover pareamento?").setMessage("Será necessário um novo código do PC para conectar novamente.").setNegativeButton("Cancelar",null).setPositiveButton("Remover",(d,w)->{token="";getPreferences(0).edit().remove("iv").remove("credential").apply();record("Pareamento","Removido","A credencial foi removida deste aparelho.");home();}).show());
+        section(preferences,"Preferências");settingRow(preferences,"Aparência",light?"Clara":"Escura",()->new AlertDialog.Builder(this).setTitle("Aparência").setSingleChoiceItems(new String[]{"Clara","Escura"},light?0:1,(dialog,index)->{dialog.dismiss();theme(index==0?"light":"dark");}).setNegativeButton("Cancelar",null).show());
+        settingRow(preferences,"Transmissão",getPreferences(0).getString("stream_mode","auto").equals("vnc")?"Compatibilidade":"Vídeo acelerado",()->new AlertDialog.Builder(this).setTitle("Transmissão").setSingleChoiceItems(new String[]{"Vídeo acelerado","Compatibilidade"},getPreferences(0).getString("stream_mode","auto").equals("vnc")?1:0,(dialog,index)->{getPreferences(0).edit().putString("stream_mode",index==0?"auto":"vnc").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
+        String fit=getPreferences(0).getString("view_mode","fit");String fitLabel=fit.equals("stretch")?"Preencher sem recorte":fit.equals("fill")?"Ampliar com recorte":"Ajustar sem recorte";
+        settingRow(preferences,"Enquadramento do vídeo",fitLabel,()->new AlertDialog.Builder(this).setTitle("Enquadramento do vídeo").setSingleChoiceItems(new String[]{"Ajustar: mantém a proporção","Preencher: adapta a proporção","Ampliar: pode recortar bordas"},fit.equals("stretch")?1:fit.equals("fill")?2:0,(dialog,index)->{getPreferences(0).edit().putString("view_mode",index==1?"stretch":index==2?"fill":"fit").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
+        section(preferences,"Aplicativo");settingRow(preferences,"Verificar atualizações","Versão "+appVersion(),()->updates.check());
     }
     private String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){return "";}}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(screen==null&&!closingScreen)home();else if(screen!=null){applyScreenBars();screen.requestLayout();}}
@@ -198,7 +219,7 @@ public class MainActivity extends Activity {
     private void pairDialog(){EditText code=new EditText(this);code.setHint("Código de 10 números");code.setInputType(2);code.setSingleLine(true);new AlertDialog.Builder(this).setTitle("Parear com o PC").setMessage("No PC, abra Parear-aparelho.cmd. Digite o código mostrado. Ele vale por dez minutos e autoriza um aparelho da sua conta Tailscale.").setView(code).setNegativeButton("Cancelar",null).setPositiveButton("Parear",(d,w)->busy(()->{String value=code.getText().toString().trim();if(!value.matches("[0-9]{10}"))throw new IOException("Digite os dez números do código.");JSONObject result=api("/pair","POST",new JSONObject().put("code",value).put("name",Build.MANUFACTURER+" "+Build.MODEL));String newToken=result.getString("token");saveToken(newToken);token=newToken;return "Aparelho pareado com o PC.";})).show();}
     private void openScreen(){if(opening||screen!=null)return;opening=true;record("Tela remota","Conectando","Solicitando uma sessão ao PC.");if(screenButton!=null){screenButton.setEnabled(false);screenButton.setText("Conectando…");}io.execute(()->{try{JSONObject session=screenTicket();runOnUiThread(()->{opening=false;if(visible&&!isFinishing()){record("Tela remota","Autorizada","O PC autorizou a sessão de tela.");showScreen(session);}else if(screenButton!=null){screenButton.setEnabled(true);screenButton.setText("Abrir tela");}});}catch(Exception e){runOnUiThread(()->{opening=false;record("Tela remota","Erro",error(e));if(message!=null)message.setText(error(e));if(screenButton!=null){screenButton.setText("Abrir tela");screenButton.setEnabled(pcAuthenticated);}});}});}
     private JSONObject screenTicket()throws Exception{return api("/ticket","POST",new JSONObject().put("mode",getPreferences(0).getString("stream_mode","auto")).put("profile",getPreferences(0).getString("stream_profile","balanced")));}
-    private void enrichSession(JSONObject session){try{session.put("theme",light?"light":"dark");session.put("endpoint",PC.replace("http://","ws://"));}catch(JSONException ignored){}}
+    private void enrichSession(JSONObject session){try{session.put("theme",light?"light":"dark");session.put("endpoint",PC.replace("http://","ws://"));session.put("viewMode",getPreferences(0).getString("view_mode","fit"));android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(metrics);session.put("displayWidth",metrics.widthPixels);session.put("displayHeight",metrics.heightPixels);}catch(JSONException ignored){}}
     private String sessionAsset(JSONObject session){return "video".equals(session.optString("renderer"))?"screen.html":"screen-vnc.html";}
     private void deliverSession(JSONObject session){if(screen==null)return;enrichSession(session);currentSession=session;String next=sessionAsset(session);if(!next.equals(screenAsset)){screenAsset=next;screen.loadUrl("https://appassets.androidplatform.net/"+screenAsset);}else screen.evaluateJavascript("window.connectPC("+session.toString()+")",null);}
     private void showScreen(JSONObject session){
@@ -218,6 +239,7 @@ public class MainActivity extends Activity {
         root.addView(screenHeader,new LinearLayout.LayoutParams(-1,dp(40)));root.addView(screen,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);screen.loadUrl("https://appassets.androidplatform.net/"+screenAsset);applyScreenBars();
     }
     public class DisplayControls {
+        @JavascriptInterface public void viewMode(String mode){if(mode.equals("fit")||mode.equals("fill")||mode.equals("stretch"))getPreferences(0).edit().putString("view_mode",mode).apply();}
         @JavascriptInterface public void reconnect(){if(screen==null||isFinishing())return;io.execute(()->{try{JSONObject session=screenTicket();runOnUiThread(()->{if(screen!=null&&visible)deliverSession(session);});}catch(Exception e){String result=JSONObject.quote(error(e));runOnUiThread(()->{if(screen!=null)screen.evaluateJavascript("window.retryFailed("+result+")",null);});}});}
         @JavascriptInterface public void quality(String profile){if(!profile.equals("fast")&&!profile.equals("balanced")&&!profile.equals("detail"))return;getPreferences(0).edit().putString("stream_profile",profile).putString("stream_mode","auto").apply();reconnect();}
         @JavascriptInterface public void compatible(){getPreferences(0).edit().putString("stream_mode","vnc").apply();reconnect();}
