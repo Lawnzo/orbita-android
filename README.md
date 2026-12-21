@@ -72,3 +72,9 @@ Referências consultadas: [superfícies Android](https://developer.android.com/m
 Corrige o bloqueio das consultas de atualização pelo limite da API do GitHub. A consulta e o download utilizam os arquivos públicos da versão estável. Destinos HTTPS restritos, integridade, pacote, versão e assinatura continuam sendo verificados. Nenhum token do GitHub é usado ou incluído no aplicativo.
 
 Quem já estiver com o verificador antigo bloqueado pode instalar o APK 1.9 diretamente, sobre a instalação existente, preservando o pareamento. As consultas seguintes passam a usar o novo caminho. As melhorias de transmissão da 1.8 estão incluídas.
+
+## Versão 1.10
+
+Corrige a deformação da imagem ao usar o painel de exibição. O painel flutua sobre o vídeo e não reduz sua área. **Ajustar** mantém toda a imagem visível com sua proporção original; **Preencher** cobre a área disponível mantendo a proporção, com possível recorte nas bordas. O esticamento não proporcional foi removido, e preferências antigas desse modo são migradas para Ajustar.
+
+Escolher um enquadramento ou entrar em tela cheia fecha os painéis abertos. A transmissão, a decodificação nativa e as verificações de atualização permanecem iguais. Nenhuma mudança no componente Windows é necessária.

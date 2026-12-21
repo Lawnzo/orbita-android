@@ -1,4 +1,14 @@
 /* Órbita: input coalescing and bounded decoder work. No network or credentials. */
+export function frameGeometry(sw, sh, vw, vh, mode = 'fit', zoom = 1) {
+    if (![sw, sh, vw, vh].every(n => Number.isFinite(n) && n > 0))
+        throw new RangeError('Invalid video dimensions');
+    const scale = (mode === 'fill' ? Math.max(vw / sw, vh / sh) : Math.min(vw / sw, vh / sh))
+        * Math.max(1, Number.isFinite(zoom) ? zoom : 1);
+    const width = sw * scale, height = sh * scale;
+    return {width, height, desktopWidth: Math.max(vw, Math.ceil(width)),
+            desktopHeight: Math.max(vh, Math.ceil(height))};
+}
+
 export class LatestPointer {
     constructor(send, {clock = () => performance.now(), schedule = setTimeout,
                        cancel = clearTimeout, interval = 8} = {}) {
