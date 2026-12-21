@@ -20,14 +20,12 @@ def main():
     own_source = ROOT / "android/src/br/com/lucas/pcremote"
     for file in own_source.glob("*.java"):
         assert not re.search(r"\b100\.\d+\.\d+\.\d+\b", file.read_text(encoding="utf-8")), file.name
-    release = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases/latest"))
-    assert not release["draft"] and not release["prerelease"]
-    assets = {asset["name"]: asset["browser_download_url"] for asset in release["assets"]}
-    assert set(assets) == {"Orbita.apk", "update.json"}
-    assert all(url.startswith(f"https://github.com/{REPO}/releases/download/") for url in assets.values())
-    metadata = json.loads(fetch(assets["update.json"]))
+    metadata = json.loads(fetch(f"https://github.com/{REPO}/releases/latest/download/update.json"))
     assert metadata["versionCode"] > 0 and re.fullmatch("[0-9a-f]{64}", metadata["sha256"])
-    apk = fetch(assets["Orbita.apk"])
+    version = metadata["versionName"]
+    assert re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}(?:\.[0-9]{1,4})?", version)
+    tag = "v" + version + (".0" if version.count(".") == 1 else "")
+    apk = fetch(f"https://github.com/{REPO}/releases/download/{tag}/Orbita.apk")
     assert hashlib.sha256(apk).hexdigest() == metadata["sha256"]
     print("Generic source, public release assets, metadata and APK integrity: OK")
 

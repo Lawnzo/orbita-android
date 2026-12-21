@@ -6,6 +6,8 @@ Cliente Android para comandos de energia e acesso remoto por uma rede Tailscale.
 
 O botão **Verificar atualizações** consulta a versão pública mais recente deste repositório, mostra a versão disponível e baixa o APK por HTTPS. O aplicativo verifica o SHA-256, o identificador do pacote, uma versão superior e a mesma assinatura do aplicativo instalado antes de abrir o instalador do Android. A instalação exige sua confirmação; não é silenciosa.
 
+Desde a versão 1.9, a consulta usa o arquivo público `releases/latest/download/update.json`, sem a API do GitHub. O APK é buscado pelo endereço fixo da versão indicada nos metadados, para que uma nova publicação durante o download não misture arquivos de versões diferentes.
+
 Os lançamentos contêm apenas `Orbita.apk` e `update.json`. Nenhuma credencial GitHub é necessária no aplicativo.
 
 ## Conexão pessoal
@@ -64,3 +66,9 @@ O perfil inicial é 1080p/60. Os perfis são escolhidos explicitamente em Ajuste
 O capturador compatível utiliza NVENC, B-frames desativados, buffers pequenos e 10 Mbps no perfil 1080p/60. A taxa de quadros final continua dependente do Android e da rede. A validação usa padrões sintéticos: os testes do codificador alcançaram 60 FPS; o emulador não representa o desempenho dos aparelhos físicos.
 
 Referências consultadas: [superfícies Android](https://developer.android.com/media/media3/ui/surface), [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) e [guia NVIDIA/FFmpeg](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.0/ffmpeg-with-nvidia-gpu/index.html).
+
+## Versão 1.9
+
+Corrige o bloqueio das consultas de atualização pelo limite da API do GitHub. A consulta e o download utilizam os arquivos públicos da versão estável. Destinos HTTPS restritos, integridade, pacote, versão e assinatura continuam sendo verificados. Nenhum token do GitHub é usado ou incluído no aplicativo.
+
+Quem já estiver com o verificador antigo bloqueado pode instalar o APK 1.9 diretamente, sobre a instalação existente, preservando o pareamento. As consultas seguintes passam a usar o novo caminho. As melhorias de transmissão da 1.8 estão incluídas.
