@@ -81,9 +81,9 @@ function key(keysym,code,down){if(down===undefined){key(keysym,code,true);key(ke
 const rfb={sendKey:key,sendCtrlAltDel(){for(const n of[0xffe3,0xffe9,0xffff])key(n,null,true);for(const n of[0xffff,0xffe9,0xffe3])key(n,null,false);}};
 let localCursorEnabled=false;
 function hideLocalCursor(){el('localCursor').hidden=true;}
-function configureCursor(enabled){localCursorEnabled=enabled;picture.style.cursor='none';el('viewport').style.cursor=enabled?'default':'none';hideLocalCursor();}
+function configureCursor(enabled){localCursorEnabled=enabled;picture.style.cursor=enabled?'default':'none';el('viewport').style.cursor=enabled?'default':'none';hideLocalCursor();}
 function showLocalCursor(e){
-    if(!localCursorEnabled||!connected||pan)return;
+    if(!localCursorEnabled||!connected||pan||e.pointerType==='mouse'){hideLocalCursor();return;}
     const r=picture.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom){hideLocalCursor();return;}
     const cursor=el('localCursor');

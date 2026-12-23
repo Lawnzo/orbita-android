@@ -108,3 +108,7 @@ Com o componente Windows atualizado, o vídeo nativo confirma o recebimento dos 
 ## Versão 1.14
 
 O cursor do mouse é desenhado localmente no Android quando o capturador informa que o cursor não está incorporado ao vídeo. O ponteiro acompanha a entrada imediatamente, enquanto os comandos continuam sendo enviados ao computador. A atualização do capturador também melhora a recuperação da tela e o controle direto na resolução original do PC.
+
+## Versão 1.15
+
+Quando um mouse físico está conectado ao Android, o vídeo usa o ponteiro do próprio sistema. A indicação local de toque continua disponível para entradas por toque. A entrada remota e o controle de fluxo continuam funcionando com o capturador da versão 1.14.
