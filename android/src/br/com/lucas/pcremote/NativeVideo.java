@@ -38,6 +38,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
     private final SurfaceView texture;
     private final Events events;
     private volatile Surface outputSurface;
+    private volatile int requestedFps=0;
     private volatile Session current;
     private Session lastSession;
 
@@ -65,7 +66,14 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
             current=next;next.worker.start();next.socket.connect();
         }catch(Exception ignored){emitError("Não foi possível abrir o vídeo nativo. Use WebView em Exibição.");}
     }
-    void pause(){Session s=current;current=null;if(s!=null){lastSession=s;s.stop();}}
+    void pause(){Session s=current;current=null;if(s!=null){lastSession=s;s.stop();}requestFrameRate(0);}
+    private void requestFrameRate(int fps){
+        requestedFps=fps;
+        ui.post(()->{Surface surface=outputSurface;if(Build.VERSION.SDK_INT>=30&&surface!=null&&surface.isValid())try{
+            // Let Android match the video's cadence without disruptive display-mode switches.
+            surface.setFrameRate(requestedFps,Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+        }catch(IllegalArgumentException|IllegalStateException ignored){}});
+    }
     void input(byte[] bytes){
         Session s=current;if(s==null||!s.socket.isOpen())return;
         boolean key=bytes.length==8&&bytes[0]==4&&(bytes[1]==0||bytes[1]==1)&&bytes[2]==0&&bytes[3]==0;
@@ -73,7 +81,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         if(key||mouse)try{s.socket.send(bytes);}catch(Exception ignored){}
     }
     private void emitError(String text){try{JSONObject e=new JSONObject().put("type","error").put("message",text);ui.post(()->events.event(e));}catch(Exception ignored){}}
-    @Override public void surfaceCreated(SurfaceHolder holder){outputSurface=holder.getSurface();}
+    @Override public void surfaceCreated(SurfaceHolder holder){outputSurface=holder.getSurface();requestFrameRate(requestedFps);}
     @Override public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){outputSurface=holder.getSurface();}
     @Override public void surfaceDestroyed(SurfaceHolder holder){pause();outputSurface=null;}
 
@@ -132,7 +140,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
                 @Override public void onOpen(ServerHandshake h){}
                 @Override public void onMessage(String text){
                     if(stopped||text.length()>8192)return;
-                    try{JSONObject m=new JSONObject(text);if("video".equals(m.optString("type"))){int w=m.getInt("width"),h=m.getInt("height"),fps=m.getInt("fps");if(w<16||h<16||w>4096||h>4096||fps<1||fps>120)throw new IllegalArgumentException();metadata=m;emit(m);}else if("error".equals(m.optString("type")))fail("O PC não conseguiu iniciar a captura. Tente conectar novamente.");}catch(Exception ignored){fail("Metadados de vídeo inválidos.");}
+                    try{JSONObject m=new JSONObject(text);if("video".equals(m.optString("type"))){int w=m.getInt("width"),h=m.getInt("height"),fps=m.getInt("fps");if(w<16||h<16||w>4096||h>4096||fps<1||fps>120)throw new IllegalArgumentException();metadata=m;if(current==Session.this)requestFrameRate(fps);emit(m);}else if("error".equals(m.optString("type")))fail("O PC não conseguiu iniciar a captura. Tente conectar novamente.");}catch(Exception ignored){fail("Metadados de vídeo inválidos.");}
                 }
                 @Override public void onMessage(ByteBuffer data){
                     if(stopped||data.remaining()<10||data.remaining()>2*1024*1024)return;

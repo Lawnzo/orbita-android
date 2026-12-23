@@ -78,3 +78,16 @@ Quem já estiver com o verificador antigo bloqueado pode instalar o APK 1.9 dire
 Corrige a deformação da imagem ao usar o painel de exibição. O painel flutua sobre o vídeo e não reduz sua área. **Ajustar** mantém toda a imagem visível com sua proporção original; **Preencher** cobre a área disponível mantendo a proporção, com possível recorte nas bordas. O esticamento não proporcional foi removido, e preferências antigas desse modo são migradas para Ajustar.
 
 Escolher um enquadramento ou entrar em tela cheia fecha os painéis abertos. A transmissão, a decodificação nativa e as verificações de atualização permanecem iguais. Nenhuma mudança no componente Windows é necessária.
+
+
+## Versão 1.11
+
+Implementa o mockup revisado: navegação **Dispositivos**, **Ferramentas**, **Log de eventos** e **Ajustes**, com barra lateral no tablet e navegação inferior no celular. Estado, ações e conexão ficam no cartão do computador; o resumo de eventos fica logo abaixo. A ferramenta Segunda tela é apenas uma indicação de recurso futuro, marcada como Em breve.
+
+A transmissão começa em tela cheia. O botão Órbita pode ser arrastado e abre um menu compacto com Exibição, Atalhos e Sair. Os painéis flutuam sobre a imagem. Teclado, perfis, rotação e enquadramento continuam disponíveis em Exibição; as barras do Android podem ser restauradas por esse painel.
+
+No vídeo acelerado, **Resolução da sessão** permite ajustar temporariamente o PC à proporção do aparelho, usando somente modos enumerados de 60 Hz. Tablets usam essa opção inicialmente; celulares mantêm a resolução do PC. Exige o componente Windows compatível. O componente restaura a resolução anterior ao encerrar ou perder a sessão e recupera uma alteração pendente ao reiniciar após falha. Se o usuário mudar a resolução manualmente durante a sessão, essa escolha é preservada. A tela completa depende de um modo compatível do monitor; a resolução física do tablet pode ser superior à resolução transmitida.
+
+Os perfis de 60 FPS usam o decodificador nativo e informam a cadência do vídeo à superfície Android. As medições continuam refletindo os quadros recebidos, decodificados e renderizados; a taxa no aparelho depende de hardware e rede. O teste com padrão gerado em 1680×1050 sustentou 60,0 FPS no codificador, sem representar uma medição no tablet físico.
+
+O aviso após o envio do comando de ligar passa a ser: “Por favor, aguarde enquanto o computador está iniciando”. A confirmação da resposta real do PC continua separada no log.
