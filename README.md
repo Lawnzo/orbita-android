@@ -104,3 +104,7 @@ O capturador compilado foi testado no PC em 1920×1200: uma amostra de 240 quadr
 ## Versão 1.13
 
 Com o componente Windows atualizado, o vídeo nativo confirma o recebimento dos quadros para limitar a fila na rede. Quando há congestionamento, os quadros antigos são descartados e a transmissão retoma no próximo quadro-chave. O decodificador também descarta sua fila ao detectar uma interrupção na sequência. O painel de exibição informa o tempo de confirmação pela rede e a fila de decodificação.
+
+## Versão 1.14
+
+O cursor do mouse é desenhado localmente no Android quando o capturador informa que o cursor não está incorporado ao vídeo. O ponteiro acompanha a entrada imediatamente, enquanto os comandos continuam sendo enviados ao computador. A atualização do capturador também melhora a recuperação da tela e o controle direto na resolução original do PC.
