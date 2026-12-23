@@ -91,39 +91,44 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         final byte[] bytes;final long timestamp,received;final boolean key;boolean reset;
         Packet(byte[] bytes,long timestamp,boolean key,boolean reset){this.bytes=bytes;this.timestamp=timestamp;this.key=key;this.reset=reset;received=SystemClock.elapsedRealtimeNanos();}
     }
-    static byte[][] parameters(byte[] data){
-        byte[] sps=null,pps=null;
+    static byte[][] parameters(byte[] data,boolean hevc){
+        byte[] vps=null,sps=null,pps=null;
         for(int i=0;i<data.length-4;i++){
             int start=-1;if(data[i]==0&&data[i+1]==0&&data[i+2]==1)start=i+3;
             else if(i+4<data.length&&data[i]==0&&data[i+1]==0&&data[i+2]==0&&data[i+3]==1)start=i+4;
             if(start<0)continue;int end=start+1;
             while(end<data.length-3&&!(data[end]==0&&data[end+1]==0&&(data[end+2]==1||(data[end+2]==0&&data[end+3]==1))))end++;
             if(end>=data.length-3)end=data.length;
-            int type=data[start]&31;
-            if(type==7||type==8){byte[] nal=new byte[end-start+4];nal[3]=1;System.arraycopy(data,start,nal,4,end-start);if(type==7)sps=nal;else pps=nal;}
+            int type=hevc?(data[start]>>1)&63:data[start]&31;
+            if(hevc?(type>=32&&type<=34):(type==7||type==8)){
+                byte[] nal=new byte[end-start+4];nal[3]=1;System.arraycopy(data,start,nal,4,end-start);
+                if(hevc&&type==32)vps=nal;else if(type==(hevc?33:7))sps=nal;else pps=nal;
+            }
             i=end-1;
         }
-        return sps!=null&&pps!=null?new byte[][]{sps,pps}:null;
+        if(sps==null||pps==null||hevc&&vps==null)return null;
+        if(hevc)return new byte[][]{ByteBuffer.allocate(vps.length+sps.length+pps.length).put(vps).put(sps).put(pps).array()};
+        return new byte[][]{sps,pps};
     }
     private static boolean hardware(MediaCodecInfo info){
         if(Build.VERSION.SDK_INT>=29)return info.isHardwareAccelerated();
         String n=info.getName().toLowerCase(java.util.Locale.ROOT);
         return !n.startsWith("omx.google.")&&!n.startsWith("c2.android.")&&!n.contains(".sw.");
     }
-    private static boolean lowLatency(MediaCodecInfo info){
-        return Build.VERSION.SDK_INT>=30 && info.getCapabilitiesForType("video/avc")
+    private static boolean lowLatency(MediaCodecInfo info,String mime){
+        return Build.VERSION.SDK_INT>=30 && info.getCapabilitiesForType(mime)
             .isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency);
     }
-    private static MediaCodecInfo choose(int width,int height,int fps){
+    private static MediaCodecInfo choose(String mime,int width,int height,int fps){
         MediaCodecInfo supportedHardware=null,hardwareFallback=null,softwareFallback=null;
         for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()){
             if(info.isEncoder())continue;
             try{
-                MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType("video/avc").getVideoCapabilities();
+                MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType(mime).getVideoCapabilities();
                 if(!caps.isSizeSupported(width,height))continue;
                 if(hardware(info)){
                     if(caps.areSizeAndRateSupported(width,height,fps)){
-                        if(lowLatency(info))return info;
+                        if(lowLatency(info,mime))return info;
                         if(supportedHardware==null)supportedHardware=info;
                     }
                     if(hardwareFallback==null)hardwareFallback=info;
@@ -133,12 +138,20 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         if(supportedHardware!=null)return supportedHardware;
         if(hardwareFallback!=null)return hardwareFallback;
         if(softwareFallback!=null)return softwareFallback;
-        throw new IllegalStateException("No compatible AVC decoder");
+        throw new IllegalStateException("No compatible video decoder");
     }
-    private static float operatingRate(MediaCodecInfo info,int width,int height,int fps){
+    static boolean supportsHevc(int width,int height,int fps){
+        for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()){
+            if(info.isEncoder()||!hardware(info))continue;
+            try{if(info.getCapabilitiesForType("video/hevc").getVideoCapabilities().areSizeAndRateSupported(width,height,fps))return true;}
+            catch(IllegalArgumentException ignored){}
+        }
+        return false;
+    }
+    private static float operatingRate(MediaCodecInfo info,String mime,int width,int height,int fps){
         if(!hardware(info))return fps;
         try{
-            MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType("video/avc").getVideoCapabilities();
+            MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType(mime).getVideoCapabilities();
             // Request performance headroom only within the decoder's advertised limits.
             return (float)Math.max(fps,Math.min(fps*2.0,caps.getSupportedFrameRatesFor(width,height).getUpper()));
         }catch(IllegalArgumentException ignored){return fps;}
@@ -202,7 +215,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
             try{JSONObject e=new JSONObject().put("type","stats").put("receivedFps",Math.round((incoming-lastIncoming)*1000.0/elapsed))
                 .put("decodedFps",Math.round((outputs-lastOutputs)*1000.0/elapsed)).put("presentedFps",Math.round((presentations-lastPresentations)*1000.0/elapsed))
                 .put("decodeMs",Math.round(decodeMs*10)/10.0).put("mbps",Math.round((bytes-lastBytes)*8000.0/elapsed/1e6*10)/10.0)
-                .put("decoder",decoderName).put("hardware",accelerated).put("lowLatency",lowLatencyEnabled).put("operatingRate",decoderRate).put("queue",queue.size()).put("ackMs",ackMs);emit(e);}catch(Exception ignored){}
+                .put("decoder",decoderName).put("videoCodec",metadata.optString("videoCodec","avc")).put("hardware",accelerated).put("lowLatency",lowLatencyEnabled).put("operatingRate",decoderRate).put("queue",queue.size()).put("ackMs",ackMs);emit(e);}catch(Exception ignored){}
             lastStat=now;lastIncoming=incoming;lastOutputs=outputs;lastPresentations=presentations;lastBytes=bytes;
         }
         void decode(){
@@ -215,11 +228,13 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
                     if(metadata==null||outputSurface==null){Thread.sleep(5);continue;}
                     if(pending==null)pending=codec==null?queue.poll(2,TimeUnit.MILLISECONDS):queue.poll();
                     if(codec==null&&pending!=null){
-                        if(!pending.key){pending=null;continue;}byte[][] csd=parameters(pending.bytes);if(csd==null){pending=null;continue;}
-                        int w=metadata.getInt("width"),h=metadata.getInt("height"),fps=metadata.getInt("fps");MediaCodecInfo selected=choose(w,h,fps);decoderName=selected.getName();accelerated=hardware(selected);
-                        MediaFormat format=MediaFormat.createVideoFormat("video/avc",w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
-                        format.setByteBuffer("csd-0",ByteBuffer.wrap(csd[0]));format.setByteBuffer("csd-1",ByteBuffer.wrap(csd[1]));
-                        lowLatencyEnabled=lowLatency(selected);decoderRate=operatingRate(selected,w,h,fps);
+                        if(!pending.key){pending=null;continue;}
+                        boolean hevc="hevc".equals(metadata.optString("videoCodec"));String mime=hevc?"video/hevc":"video/avc";
+                        byte[][] csd=parameters(pending.bytes,hevc);if(csd==null){pending=null;continue;}
+                        int w=metadata.getInt("width"),h=metadata.getInt("height"),fps=metadata.getInt("fps");MediaCodecInfo selected=choose(mime,w,h,fps);decoderName=selected.getName();accelerated=hardware(selected);
+                        MediaFormat format=MediaFormat.createVideoFormat(mime,w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
+                        format.setByteBuffer("csd-0",ByteBuffer.wrap(csd[0]));if(csd.length>1)format.setByteBuffer("csd-1",ByteBuffer.wrap(csd[1]));
+                        lowLatencyEnabled=lowLatency(selected,mime);decoderRate=operatingRate(selected,mime,w,h,fps);
                         format.setFloat(MediaFormat.KEY_OPERATING_RATE,decoderRate);
                         if(lowLatencyEnabled)format.setInteger(MediaFormat.KEY_LOW_LATENCY,1);
                         codec=MediaCodec.createByCodecName(decoderName);

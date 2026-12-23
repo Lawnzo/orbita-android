@@ -120,3 +120,7 @@ Resolução e FPS durante a transmissão aparecem no painel Exibição, junto à
 ## Versão 1.17
 
 O decodificador nativo prioriza codecs de hardware que oferecem baixa latência, solicita capacidade adicional de processamento dentro dos limites anunciados pelo aparelho e reduz a espera por quadros decodificados. O painel Exibição informa o decoder utilizado e a disponibilidade do modo de baixa latência. A melhora depende do suporte do hardware.
+
+## Versão 1.18
+
+O aplicativo oferece H.264 e H.265 no ajuste Codec de vídeo. H.265 exige o componente Windows atualizado e um decodificador de hardware compatível com a resolução e a cadência solicitadas. A transmissão nativa indica o codec e as estatísticas para comparar a latência. H.264 permanece como padrão; H.265 é opcional.

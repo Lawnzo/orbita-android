@@ -185,6 +185,8 @@ public class MainActivity extends Activity {
         String profile=getPreferences(0).getString("stream_profile","balanced");
         settingRow(preferences,"Perfil de vídeo",profile.equals("fast")?"720p · 60 FPS":profile.equals("detail")?"1080p · 30 FPS":"1080p · 60 FPS",()->new AlertDialog.Builder(this).setTitle("Perfil de vídeo").setSingleChoiceItems(new String[]{"1080p · 60 FPS","720p · 60 FPS","1080p · 30 FPS"},profile.equals("fast")?1:profile.equals("detail")?2:0,(dialog,index)->{getPreferences(0).edit().putString("stream_profile",index==1?"fast":index==2?"detail":"balanced").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
         settingRow(preferences,"Renderizador",getPreferences(0).getString("stream_renderer","native").equals("native")?"Nativo (MediaCodec)":"WebView",()->new AlertDialog.Builder(this).setTitle("Renderizador de vídeo").setSingleChoiceItems(new String[]{"Nativo (MediaCodec)","WebView"},getPreferences(0).getString("stream_renderer","native").equals("native")?0:1,(dialog,index)->{getPreferences(0).edit().putString("stream_renderer",index==0?"native":"web").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
+        String videoCodec=getPreferences(0).getString("stream_codec","avc");
+        settingRow(preferences,"Codec de vídeo",videoCodec.equals("hevc")?"H.265 (HEVC)":"H.264 (AVC)",()->new AlertDialog.Builder(this).setTitle("Codec de vídeo").setSingleChoiceItems(new String[]{"H.264 (AVC)","H.265 (HEVC)"},videoCodec.equals("hevc")?1:0,(dialog,index)->{getPreferences(0).edit().putString("stream_codec",index==1?"hevc":"avc").putString("stream_renderer","native").putString("stream_mode","auto").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
         settingRow(preferences,"Resolução da sessão",matchDisplay()?"Ajustar à proporção deste aparelho":"Manter resolução do PC",()->new AlertDialog.Builder(this).setTitle("Resolução da sessão").setMessage("No vídeo acelerado, usa uma tela virtual em Full HD ou superior para preencher este aparelho sem recortar ou deformar. O monitor físico pode ficar sem imagem durante a sessão; ele é restaurado ao sair ou após detectar a desconexão. Exige o componente Windows atualizado.").setSingleChoiceItems(new String[]{"Ajustar à proporção deste aparelho","Manter resolução do PC"},matchDisplay()?0:1,(dialog,index)->{getPreferences(0).edit().putBoolean("match_display",index==0).apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
         String fit=getPreferences(0).getString("view_mode","fit");String fitLabel=fit.equals("fill")?"Preencher com proporção original":"Ajustar: tela inteira";
         settingRow(preferences,"Enquadramento do vídeo",fitLabel,()->new AlertDialog.Builder(this).setTitle("Enquadramento do vídeo").setSingleChoiceItems(new String[]{"Ajustar: tela inteira, sem recorte","Preencher: proporção original, pode recortar"},fit.equals("fill")?1:0,(dialog,index)->{getPreferences(0).edit().putString("view_mode",index==1?"fill":"fit").apply();dialog.dismiss();home();}).setNegativeButton("Cancelar",null).show());
@@ -251,7 +253,15 @@ public class MainActivity extends Activity {
             android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
             options.put("displayProtocol",2);options.put("display",new JSONObject().put("width",Math.max(metrics.widthPixels,metrics.heightPixels)).put("height",Math.min(metrics.widthPixels,metrics.heightPixels)));
         }
+        if(!options.optString("mode").equals("vnc")&&getPreferences(0).getString("stream_renderer","native").equals("native")&&getPreferences(0).getString("stream_codec","avc").equals("hevc")){
+            String profile=options.optString("profile");boolean fast=profile.equals("fast");JSONObject dimensions=options.optJSONObject("display");
+            boolean tabletRatio=dimensions!=null&&Math.abs(dimensions.optDouble("width")/dimensions.optDouble("height")-1.6)<.005;
+            int width=fast?1280:1920,height=tabletRatio?(fast?800:1200):(fast?720:1080),fps=profile.equals("detail")?30:60;
+            if(!NativeVideo.supportsHevc(width,height,fps))throw new IOException("O aparelho não anuncia H.265 por hardware nesta resolução. Selecione H.264 nos ajustes.");
+            options.put("videoCodec","hevc");
+        }
         JSONObject session=api("/ticket","POST",options);
+        if(options.has("videoCodec")&&!session.optString("videoCodec").equals("hevc"))throw new IOException("Atualize o componente de transmissão do PC para usar H.265.");
         if(options.has("display")&&session.optInt("displayProtocol",0)<2)throw new IOException("Atualize o componente de vídeo do PC para transmitir a tela completa em Full HD.");
         return session;
     }
