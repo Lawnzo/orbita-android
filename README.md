@@ -116,3 +116,7 @@ Quando um mouse físico está conectado ao Android, o vídeo usa o ponteiro do p
 ## Versão 1.16
 
 Resolução e FPS durante a transmissão aparecem no painel Exibição, junto às estatísticas de processamento e rede. Os avisos de conexão e erro continuam visíveis quando necessários.
+
+## Versão 1.17
+
+O decodificador nativo prioriza codecs de hardware que oferecem baixa latência, solicita capacidade adicional de processamento dentro dos limites anunciados pelo aparelho e reduz a espera por quadros decodificados. O painel Exibição informa o decoder utilizado e a disponibilidade do modo de baixa latência. A melhora depende do suporte do hardware.

@@ -7,6 +7,8 @@ import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Process;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -108,20 +110,38 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         String n=info.getName().toLowerCase(java.util.Locale.ROOT);
         return !n.startsWith("omx.google.")&&!n.startsWith("c2.android.")&&!n.contains(".sw.");
     }
+    private static boolean lowLatency(MediaCodecInfo info){
+        return Build.VERSION.SDK_INT>=30 && info.getCapabilitiesForType("video/avc")
+            .isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency);
+    }
     private static MediaCodecInfo choose(int width,int height,int fps){
-        MediaCodecInfo fallback=null,hardwareFallback=null;
+        MediaCodecInfo supportedHardware=null,hardwareFallback=null,softwareFallback=null;
         for(MediaCodecInfo info:new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()){
             if(info.isEncoder())continue;
             try{
                 MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType("video/avc").getVideoCapabilities();
                 if(!caps.isSizeSupported(width,height))continue;
-                if(hardware(info)){if(caps.areSizeAndRateSupported(width,height,fps))return info;if(hardwareFallback==null)hardwareFallback=info;}
-                else if(fallback==null)fallback=info;
-            }catch(Exception ignored){}
+                if(hardware(info)){
+                    if(caps.areSizeAndRateSupported(width,height,fps)){
+                        if(lowLatency(info))return info;
+                        if(supportedHardware==null)supportedHardware=info;
+                    }
+                    if(hardwareFallback==null)hardwareFallback=info;
+                }else if(softwareFallback==null)softwareFallback=info;
+            }catch(IllegalArgumentException ignored){}
         }
+        if(supportedHardware!=null)return supportedHardware;
         if(hardwareFallback!=null)return hardwareFallback;
-        if(fallback!=null)return fallback;
+        if(softwareFallback!=null)return softwareFallback;
         throw new IllegalStateException("No compatible AVC decoder");
+    }
+    private static float operatingRate(MediaCodecInfo info,int width,int height,int fps){
+        if(!hardware(info))return fps;
+        try{
+            MediaCodecInfo.VideoCapabilities caps=info.getCapabilitiesForType("video/avc").getVideoCapabilities();
+            // Request performance headroom only within the decoder's advertised limits.
+            return (float)Math.max(fps,Math.min(fps*2.0,caps.getSupportedFrameRatesFor(width,height).getUpper()));
+        }catch(IllegalArgumentException ignored){return fps;}
     }
 
     private final class Session {
@@ -134,7 +154,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         private volatile long incoming=0,bytes=0,presentations=0;
         private long lastStat=SystemClock.elapsedRealtime();
         private long lastIncoming=0,lastOutputs=0,lastPresentations=0,lastBytes=0;
-        private double decodeMs=0;private String decoderName="";private boolean accelerated=false;
+        private double decodeMs=0;private String decoderName="";private boolean accelerated=false,lowLatencyEnabled=false;private float decoderRate=0;
         Session(URI uri,Session previous){
             this.previous=previous;
             Map<String,String> headers=new HashMap<>();headers.put("Origin","https://appassets.androidplatform.net");
@@ -182,29 +202,42 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
             try{JSONObject e=new JSONObject().put("type","stats").put("receivedFps",Math.round((incoming-lastIncoming)*1000.0/elapsed))
                 .put("decodedFps",Math.round((outputs-lastOutputs)*1000.0/elapsed)).put("presentedFps",Math.round((presentations-lastPresentations)*1000.0/elapsed))
                 .put("decodeMs",Math.round(decodeMs*10)/10.0).put("mbps",Math.round((bytes-lastBytes)*8000.0/elapsed/1e6*10)/10.0)
-                .put("decoder",decoderName).put("hardware",accelerated).put("queue",queue.size()).put("ackMs",ackMs);emit(e);}catch(Exception ignored){}
+                .put("decoder",decoderName).put("hardware",accelerated).put("lowLatency",lowLatencyEnabled).put("operatingRate",decoderRate).put("queue",queue.size()).put("ackMs",ackMs);emit(e);}catch(Exception ignored){}
             lastStat=now;lastIncoming=incoming;lastOutputs=outputs;lastPresentations=presentations;lastBytes=bytes;
         }
         void decode(){
             MediaCodec codec=null;LinkedHashMap<Long,Long> arrivals=new LinkedHashMap<>();
             try{
+                try{Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);}catch(SecurityException ignored){}
                 if(previous!=null&&previous.worker.isAlive()){previous.worker.join(1500);if(previous.worker.isAlive())throw new IllegalStateException();}
                 MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();Packet pending=null;
                 while(!stopped){
                     if(metadata==null||outputSurface==null){Thread.sleep(5);continue;}
-                    if(pending==null)pending=queue.poll(2,TimeUnit.MILLISECONDS);
+                    if(pending==null)pending=codec==null?queue.poll(2,TimeUnit.MILLISECONDS):queue.poll();
                     if(codec==null&&pending!=null){
                         if(!pending.key){pending=null;continue;}byte[][] csd=parameters(pending.bytes);if(csd==null){pending=null;continue;}
                         int w=metadata.getInt("width"),h=metadata.getInt("height"),fps=metadata.getInt("fps");MediaCodecInfo selected=choose(w,h,fps);decoderName=selected.getName();accelerated=hardware(selected);
-                        MediaFormat format=MediaFormat.createVideoFormat("video/avc",w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setFloat(MediaFormat.KEY_OPERATING_RATE,fps);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
+                        MediaFormat format=MediaFormat.createVideoFormat("video/avc",w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
                         format.setByteBuffer("csd-0",ByteBuffer.wrap(csd[0]));format.setByteBuffer("csd-1",ByteBuffer.wrap(csd[1]));
-                        if(Build.VERSION.SDK_INT>=30&&selected.getCapabilitiesForType("video/avc").isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency))format.setInteger(MediaFormat.KEY_LOW_LATENCY,1);
-                        codec=MediaCodec.createByCodecName(decoderName);codec.configure(format,outputSurface,null,0);codec.setOnFrameRenderedListener((c,pts,time)->{if(!stopped)presented();},ui);codec.start();pending.reset=false;
+                        lowLatencyEnabled=lowLatency(selected);decoderRate=operatingRate(selected,w,h,fps);
+                        format.setFloat(MediaFormat.KEY_OPERATING_RATE,decoderRate);
+                        if(lowLatencyEnabled)format.setInteger(MediaFormat.KEY_LOW_LATENCY,1);
+                        codec=MediaCodec.createByCodecName(decoderName);
+                        try{codec.configure(format,outputSurface,null,0);}
+                        catch(IllegalArgumentException|MediaCodec.CodecException rejected){
+                            codec.release();codec=null;
+                            if(decoderRate==fps)throw rejected;
+                            decoderRate=fps;format.setFloat(MediaFormat.KEY_OPERATING_RATE,fps);
+                            codec=MediaCodec.createByCodecName(decoderName);codec.configure(format,outputSurface,null,0);
+                        }
+                        codec.setOnFrameRenderedListener((c,pts,time)->{if(!stopped)presented();},ui);codec.start();
+                        if(lowLatencyEnabled){try{Bundle parameters=new Bundle();parameters.putInt(MediaCodec.PARAMETER_KEY_LOW_LATENCY,1);codec.setParameters(parameters);}catch(IllegalArgumentException|IllegalStateException ignored){}}
+                        pending.reset=false;
                     }
                     if(codec==null)continue;
                     if(pending!=null&&pending.reset){codec.flush();arrivals.clear();pending.reset=false;}
-                    if(pending!=null){int index=codec.dequeueInputBuffer(0);if(index>=0){ByteBuffer input=codec.getInputBuffer(index);if(input==null||input.capacity()<pending.bytes.length)throw new IllegalStateException();input.clear();input.put(pending.bytes);arrivals.put(pending.timestamp,pending.received);while(arrivals.size()>128)arrivals.remove(arrivals.keySet().iterator().next());codec.queueInputBuffer(index,0,pending.bytes.length,pending.timestamp,pending.key?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);pending=null;}else Thread.sleep(1);}
-                    for(int index=codec.dequeueOutputBuffer(info,0);index>=0;index=codec.dequeueOutputBuffer(info,0)){
+                    if(pending!=null){int index=codec.dequeueInputBuffer(0);if(index>=0){ByteBuffer input=codec.getInputBuffer(index);if(input==null||input.capacity()<pending.bytes.length)throw new IllegalStateException();input.clear();input.put(pending.bytes);arrivals.put(pending.timestamp,pending.received);while(arrivals.size()>128)arrivals.remove(arrivals.keySet().iterator().next());codec.queueInputBuffer(index,0,pending.bytes.length,pending.timestamp,pending.key?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);pending=null;}}
+                    for(int index=codec.dequeueOutputBuffer(info,1000);index>=0;index=codec.dequeueOutputBuffer(info,0)){
                         Long received=arrivals.remove(info.presentationTimeUs);if(received!=null){double duration=(SystemClock.elapsedRealtimeNanos()-received)/1e6;decodeMs=decodeMs==0?duration:decodeMs*.85+duration*.15;}
                         codec.releaseOutputBuffer(index,true);outputs++;
                     }
