@@ -112,3 +112,7 @@ O cursor do mouse é desenhado localmente no Android quando o capturador informa
 ## Versão 1.15
 
 Quando um mouse físico está conectado ao Android, o vídeo usa o ponteiro do próprio sistema. A indicação local de toque continua disponível para entradas por toque. A entrada remota e o controle de fluxo continuam funcionando com o capturador da versão 1.14.
+
+## Versão 1.16
+
+Resolução e FPS durante a transmissão aparecem no painel Exibição, junto às estatísticas de processamento e rede. Os avisos de conexão e erro continuam visíveis quando necessários.
