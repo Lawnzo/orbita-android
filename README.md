@@ -91,3 +91,12 @@ No vídeo acelerado, **Resolução da sessão** permite ajustar temporariamente 
 Os perfis de 60 FPS usam o decodificador nativo e informam a cadência do vídeo à superfície Android. As medições continuam refletindo os quadros recebidos, decodificados e renderizados; a taxa no aparelho depende de hardware e rede. O teste com padrão gerado em 1680×1050 sustentou 60,0 FPS no codificador, sem representar uma medição no tablet físico.
 
 O aviso após o envio do comando de ligar passa a ser: “Por favor, aguarde enquanto o computador está iniciando”. A confirmação da resposta real do PC continua separada no log.
+
+
+## Versão 1.12
+
+A transmissão pode usar uma área de trabalho real de **1920×1200 a 60 Hz** para preencher tablets 16:10 sem faixas, cortes ou deformação. O componente Windows utiliza um monitor virtual compatível quando o monitor físico não oferece essa resolução. Durante a sessão, o Windows usa a tela virtual; ao encerrar ou detectar a desconexão, a disposição anterior é restaurada. O monitor físico pode ficar sem imagem nesse período. A instalação do componente e do driver assinado exige confirmação de administrador no PC.
+
+O aplicativo negocia explicitamente a compatibilidade com o componente Windows e informa quando ele precisa ser atualizado. O perfil Full HD não usa mais silenciosamente um modo inferior como 1680×1050 para completar a tela. Os controles mostram a resolução efetiva do vídeo. O nível H.264 acompanha o tamanho e a taxa transmitidos, permitindo 1920×1200 a 60 FPS no decodificador nativo.
+
+O capturador compilado foi testado no PC em 1920×1200: uma amostra de 240 quadros mediu aproximadamente 59,7 FPS e confirmou a restauração do monitor físico. Essa medição local não representa a taxa efetiva no tablet ou em outra rede. O layout das demais páginas foi preservado.
