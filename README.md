@@ -100,3 +100,7 @@ A transmissão pode usar uma área de trabalho real de **1920×1200 a 60 Hz** pa
 O aplicativo negocia explicitamente a compatibilidade com o componente Windows e informa quando ele precisa ser atualizado. O perfil Full HD não usa mais silenciosamente um modo inferior como 1680×1050 para completar a tela. Os controles mostram a resolução efetiva do vídeo. O nível H.264 acompanha o tamanho e a taxa transmitidos, permitindo 1920×1200 a 60 FPS no decodificador nativo.
 
 O capturador compilado foi testado no PC em 1920×1200: uma amostra de 240 quadros mediu aproximadamente 59,7 FPS e confirmou a restauração do monitor físico. Essa medição local não representa a taxa efetiva no tablet ou em outra rede. O layout das demais páginas foi preservado.
+
+## Versão 1.13
+
+Com o componente Windows atualizado, o vídeo nativo confirma o recebimento dos quadros para limitar a fila na rede. Quando há congestionamento, os quadros antigos são descartados e a transmissão retoma no próximo quadro-chave. O decodificador também descarta sua fila ao detectar uma interrupção na sequência. O painel de exibição informa o tempo de confirmação pela rede e a fila de decodificação.

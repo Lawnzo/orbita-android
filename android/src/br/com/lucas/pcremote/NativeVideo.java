@@ -62,7 +62,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
         try{
             String endpoint=ticket.getString("endpoint"),value=ticket.getString("ticket");
             if(!value.matches("[A-Za-z0-9_-]{16,128}"))throw new IllegalArgumentException();
-            Session next=new Session(new URI(endpoint+"/video?ticket="+value),previous);
+            Session next=new Session(new URI(endpoint+"/video?ticket="+value+"&flow=1"),previous);
             current=next;next.worker.start();next.socket.connect();
         }catch(Exception ignored){emitError("Não foi possível abrir o vídeo nativo. Use WebView em Exibição.");}
     }
@@ -86,8 +86,8 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
     @Override public void surfaceDestroyed(SurfaceHolder holder){pause();outputSurface=null;}
 
     private static final class Packet {
-        final byte[] bytes;final long timestamp,received;final boolean key;
-        Packet(byte[] bytes,long timestamp,boolean key){this.bytes=bytes;this.timestamp=timestamp;this.key=key;received=SystemClock.elapsedRealtimeNanos();}
+        final byte[] bytes;final long timestamp,received;final boolean key;boolean reset;
+        Packet(byte[] bytes,long timestamp,boolean key,boolean reset){this.bytes=bytes;this.timestamp=timestamp;this.key=key;this.reset=reset;received=SystemClock.elapsedRealtimeNanos();}
     }
     static byte[][] parameters(byte[] data){
         byte[] sps=null,pps=null;
@@ -125,10 +125,12 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
     }
 
     private final class Session {
-        final ArrayBlockingQueue<Packet> queue=new ArrayBlockingQueue<>(6);
+        final ArrayBlockingQueue<Packet> queue=new ArrayBlockingQueue<>(4);
         final WebSocketClient socket;final Thread worker;final Session previous;
         volatile boolean stopped=false;volatile JSONObject metadata;volatile long outputs=0;
-        private boolean waitingKey=true,ready=false;
+        private boolean waitingKey=true,ready=false,resetAtKey=false;
+        private long lastStamp=-1;
+        private volatile double ackMs=-1;
         private volatile long incoming=0,bytes=0,presentations=0;
         private long lastStat=SystemClock.elapsedRealtime();
         private long lastIncoming=0,lastOutputs=0,lastPresentations=0,lastBytes=0;
@@ -140,17 +142,26 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
                 @Override public void onOpen(ServerHandshake h){}
                 @Override public void onMessage(String text){
                     if(stopped||text.length()>8192)return;
-                    try{JSONObject m=new JSONObject(text);if("video".equals(m.optString("type"))){int w=m.getInt("width"),h=m.getInt("height"),fps=m.getInt("fps");if(w<16||h<16||w>4096||h>4096||fps<1||fps>120)throw new IllegalArgumentException();metadata=m;if(current==Session.this)requestFrameRate(fps);emit(m);}else if("error".equals(m.optString("type")))fail("O PC não conseguiu iniciar a captura. Tente conectar novamente.");}catch(Exception ignored){fail("Metadados de vídeo inválidos.");}
+                    try{JSONObject m=new JSONObject(text);if("video".equals(m.optString("type"))){int w=m.getInt("width"),h=m.getInt("height"),fps=m.getInt("fps");if(w<16||h<16||w>4096||h>4096||fps<1||fps>120)throw new IllegalArgumentException();metadata=m;if(current==Session.this)requestFrameRate(fps);emit(m);}else if("network".equals(m.optString("type")))ackMs=m.optDouble("ackMs",-1);else if("error".equals(m.optString("type")))fail("O PC não conseguiu iniciar a captura. Tente conectar novamente.");}catch(Exception ignored){fail("Metadados de vídeo inválidos.");}
                 }
                 @Override public void onMessage(ByteBuffer data){
                     if(stopped||data.remaining()<10||data.remaining()>2*1024*1024)return;
                     boolean key=data.get()!=0;long stamp=data.getLong();if(stamp<0)return;byte[] payload=new byte[data.remaining()];data.get(payload);
+                    JSONObject format=metadata;
+                    if(format!=null&&format.optBoolean("flowControl")){
+                        try{socket.send(ByteBuffer.allocate(9).put((byte)0xA1).putLong(stamp).array());}catch(Exception ignored){}
+                    }
                     synchronized(queue){
                         incoming++;bytes+=payload.length;
+                        if(format!=null&&lastStamp>=0&&stamp-lastStamp>1500000L/format.optInt("fps",60)){
+                            queue.clear();waitingKey=true;resetAtKey=true;
+                        }
+                        lastStamp=stamp;
                         if(waitingKey&&!key)return;
-                        if(queue.remainingCapacity()==0){queue.clear();waitingKey=true;if(!key)return;}
-                        if(key)waitingKey=false;
-                        queue.offer(new Packet(payload,stamp,key));
+                        if(queue.remainingCapacity()==0){queue.clear();waitingKey=true;resetAtKey=true;if(!key)return;}
+                        boolean reset=key&&resetAtKey;
+                        if(key){waitingKey=false;resetAtKey=false;}
+                        queue.offer(new Packet(payload,stamp,key,reset));
                     }
                 }
                 @Override public void onClose(int code,String reason,boolean remote){if(!stopped){stopped=true;worker.interrupt();try{emit(new JSONObject().put("type","closed"));}catch(Exception ignored){}}}
@@ -171,7 +182,7 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
             try{JSONObject e=new JSONObject().put("type","stats").put("receivedFps",Math.round((incoming-lastIncoming)*1000.0/elapsed))
                 .put("decodedFps",Math.round((outputs-lastOutputs)*1000.0/elapsed)).put("presentedFps",Math.round((presentations-lastPresentations)*1000.0/elapsed))
                 .put("decodeMs",Math.round(decodeMs*10)/10.0).put("mbps",Math.round((bytes-lastBytes)*8000.0/elapsed/1e6*10)/10.0)
-                .put("decoder",decoderName).put("hardware",accelerated).put("queue",queue.size());emit(e);}catch(Exception ignored){}
+                .put("decoder",decoderName).put("hardware",accelerated).put("queue",queue.size()).put("ackMs",ackMs);emit(e);}catch(Exception ignored){}
             lastStat=now;lastIncoming=incoming;lastOutputs=outputs;lastPresentations=presentations;lastBytes=bytes;
         }
         void decode(){
@@ -188,9 +199,10 @@ final class NativeVideo extends FrameLayout implements SurfaceHolder.Callback {
                         MediaFormat format=MediaFormat.createVideoFormat("video/avc",w,h);format.setInteger(MediaFormat.KEY_FRAME_RATE,fps);format.setInteger(MediaFormat.KEY_PRIORITY,0);format.setFloat(MediaFormat.KEY_OPERATING_RATE,fps);format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,2*1024*1024);
                         format.setByteBuffer("csd-0",ByteBuffer.wrap(csd[0]));format.setByteBuffer("csd-1",ByteBuffer.wrap(csd[1]));
                         if(Build.VERSION.SDK_INT>=30&&selected.getCapabilitiesForType("video/avc").isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_LowLatency))format.setInteger(MediaFormat.KEY_LOW_LATENCY,1);
-                        codec=MediaCodec.createByCodecName(decoderName);codec.configure(format,outputSurface,null,0);codec.setOnFrameRenderedListener((c,pts,time)->{if(!stopped)presented();},ui);codec.start();
+                        codec=MediaCodec.createByCodecName(decoderName);codec.configure(format,outputSurface,null,0);codec.setOnFrameRenderedListener((c,pts,time)->{if(!stopped)presented();},ui);codec.start();pending.reset=false;
                     }
                     if(codec==null)continue;
+                    if(pending!=null&&pending.reset){codec.flush();arrivals.clear();pending.reset=false;}
                     if(pending!=null){int index=codec.dequeueInputBuffer(0);if(index>=0){ByteBuffer input=codec.getInputBuffer(index);if(input==null||input.capacity()<pending.bytes.length)throw new IllegalStateException();input.clear();input.put(pending.bytes);arrivals.put(pending.timestamp,pending.received);while(arrivals.size()>128)arrivals.remove(arrivals.keySet().iterator().next());codec.queueInputBuffer(index,0,pending.bytes.length,pending.timestamp,pending.key?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);pending=null;}else Thread.sleep(1);}
                     for(int index=codec.dequeueOutputBuffer(info,0);index>=0;index=codec.dequeueOutputBuffer(info,0)){
                         Long received=arrivals.remove(info.presentationTimeUs);if(received!=null){double duration=(SystemClock.elapsedRealtimeNanos()-received)/1e6;decodeMs=decodeMs==0?duration:decodeMs*.85+duration*.15;}

@@ -66,7 +66,7 @@ window.nativeVideoEvent=event=>{
     if(!nativeActive)return;
     if(event.type==='video'){meta=event;desktopWidth=event.desktopWidth||event.width;desktopHeight=event.desktopHeight||event.height;picture.width=event.width;picture.height=event.height;el('quality').textContent=event.width+' × '+event.height+' · '+event.fps+' FPS';el('viewport').style.cursor=event.cursorEmbedded===false?'default':'none';centerNext=true;layout();state('Preparando o decodificador nativo…');}
     else if(event.type==='ready'){connected=true;retries=0;state(picture.width+' × '+picture.height+' · vídeo nativo');el('videoStats').textContent=(event.hardware?'Hardware':'Software')+' · '+event.decoder;}
-    else if(event.type==='stats'){state(picture.width+' × '+picture.height+' · '+event.presentedFps+' FPS (aprox.) · nativo');el('videoStats').textContent='Recebidos: '+event.receivedFps+' FPS · decodificados: '+event.decodedFps+' FPS · renderizados: '+event.presentedFps+' FPS · processamento: '+event.decodeMs+' ms · '+event.mbps+' Mbps · '+(event.hardware?'hardware':'software');}
+    else if(event.type==='stats'){state(picture.width+' × '+picture.height+' · '+event.presentedFps+' FPS (aprox.) · nativo');el('videoStats').textContent='Recebidos: '+event.receivedFps+' FPS · decodificados: '+event.decodedFps+' FPS · renderizados: '+event.presentedFps+' FPS · processamento: '+event.decodeMs+' ms · '+event.mbps+' Mbps · '+(event.hardware?'hardware':'software')+(event.ackMs>=0?' · rede '+event.ackMs+' ms':'')+' · fila '+event.queue;}
     else if(event.type==='closed'){connected=false;retry();}
     else if(event.type==='error'){connected=false;manual=true;state(event.message);}
 };
