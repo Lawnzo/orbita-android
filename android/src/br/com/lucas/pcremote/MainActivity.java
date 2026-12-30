@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private TextView powerHint;
     private boolean pcAuthenticated=false;
     private WebView screen;
+    private boolean reconnecting;
     private volatile NativeVideo nativeVideo;
     private boolean nativeReady=false;
     private long nativeDiagnosticAt=0;
@@ -266,7 +267,7 @@ public class MainActivity extends Activity {
         return session;
     }
     private boolean matchDisplay(){return getPreferences(0).getBoolean("match_display",getResources().getConfiguration().smallestScreenWidthDp>=600);}
-    private void enrichSession(JSONObject session){try{session.put("theme",light?"light":"dark");session.put("endpoint",PC.replace("http://","ws://"));session.put("nativeVideo","video".equals(session.optString("renderer"))&&getPreferences(0).getString("stream_renderer","native").equals("native"));session.put("viewMode",matchDisplay()?"fit":getPreferences(0).getString("view_mode","fit"));android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(metrics);session.put("displayWidth",metrics.widthPixels);session.put("displayHeight",metrics.heightPixels);}catch(JSONException ignored){}}
+    private void enrichSession(JSONObject session){try{session.put("touchMode",getPreferences(0).getString("touch_mode","direct"));session.put("theme",light?"light":"dark");session.put("endpoint",PC.replace("http://","ws://"));session.put("nativeVideo","video".equals(session.optString("renderer"))&&getPreferences(0).getString("stream_renderer","native").equals("native"));session.put("viewMode",matchDisplay()?"fit":getPreferences(0).getString("view_mode","fit"));android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(metrics);session.put("displayWidth",metrics.widthPixels);session.put("displayHeight",metrics.heightPixels);}catch(JSONException ignored){}}
     private String sessionAsset(JSONObject session){return "video".equals(session.optString("renderer"))?"screen.html":"screen-vnc.html";}
     private void deliverSession(JSONObject session){if(screen==null)return;enrichSession(session);currentSession=session;String next=sessionAsset(session);if(!next.equals(screenAsset)){screenAsset=next;screen.loadUrl("https://appassets.androidplatform.net/"+screenAsset);}else connectWebSession(screen,session);}
     private int nativePageAttempts=0;
@@ -303,12 +304,37 @@ public class MainActivity extends Activity {
     public class DisplayControls {
         @JavascriptInterface public void videoInput(String value){if(value.length()>32)return;try{byte[] bytes=Base64.decode(value,Base64.NO_WRAP);if(nativeVideo!=null)nativeVideo.input(bytes);}catch(Exception ignored){}}
         @JavascriptInterface public void videoViewport(String value){if(nativeVideo!=null&&value.length()<500)nativeVideo.position(value);}
+        @JavascriptInterface public void touchMode(String mode){
+            if("direct".equals(mode)||"trackpad".equals(mode))getPreferences(0).edit().putString("touch_mode",mode).apply();
+        }
         @JavascriptInterface public void stopVideo(){runOnUiThread(()->{if(nativeVideo!=null)nativeVideo.pause();});}
         @JavascriptInterface public void nativeRenderer(){getPreferences(0).edit().putString("stream_renderer","native").apply();reconnect();}
         @JavascriptInterface public void webVideo(){getPreferences(0).edit().putString("stream_renderer","web").apply();reconnect();}
 
         @JavascriptInterface public void viewMode(String mode){if(mode.equals("fit")||mode.equals("fill"))getPreferences(0).edit().putString("view_mode",mode).apply();}
-        @JavascriptInterface public void reconnect(){if(screen==null||isFinishing())return;io.execute(()->{try{JSONObject session=screenTicket();runOnUiThread(()->{if(screen!=null&&visible)deliverSession(session);});}catch(Exception e){String result=JSONObject.quote(error(e));runOnUiThread(()->{if(screen!=null)screen.evaluateJavascript("window.retryFailed("+result+")",null);});}});}
+        @JavascriptInterface public void reconnect(){
+            runOnUiThread(()->{
+                WebView target=screen;
+                if(target==null||!visible||isFinishing()||reconnecting)return;
+                reconnecting=true;
+                if(nativeVideo!=null)nativeVideo.pause();
+                io.execute(()->{
+                    try{
+                        JSONObject session=screenTicket();
+                        runOnUiThread(()->{
+                            reconnecting=false;
+                            if(screen==target&&visible)deliverSession(session);
+                        });
+                    }catch(Exception failure){
+                        String message=JSONObject.quote(error(failure));
+                        runOnUiThread(()->{
+                            reconnecting=false;
+                            if(screen==target&&visible)target.evaluateJavascript("window.retryFailed&&window.retryFailed("+message+")",null);
+                        });
+                    }
+                });
+            });
+        }
         @JavascriptInterface public void quality(String profile){if(!profile.equals("fast")&&!profile.equals("balanced")&&!profile.equals("detail"))return;getPreferences(0).edit().putString("stream_profile",profile).putString("stream_mode","auto").apply();reconnect();}
         @JavascriptInterface public void compatible(){getPreferences(0).edit().putString("stream_mode","vnc").apply();reconnect();}
         @JavascriptInterface public void fullscreen(boolean value){runOnUiThread(()->displayImmersive(value));}

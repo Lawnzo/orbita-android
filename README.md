@@ -124,3 +124,7 @@ O decodificador nativo prioriza codecs de hardware que oferecem baixa latência,
 ## Versão 1.18
 
 O aplicativo oferece H.264 e H.265 no ajuste Codec de vídeo. H.265 exige o componente Windows atualizado e um decodificador de hardware compatível com a resolução e a cadência solicitadas. A transmissão nativa indica o codec e as estatísticas para comparar a latência. H.264 permanece como padrão; H.265 é opcional.
+
+## Versão 1.19
+
+No vídeo acelerado, o menu Exibição oferece Toque direto e Touchpad em celulares e tablets. Os dois modos aceitam clique direito ao segurar e rolagem com dois dedos. O aplicativo tenta recuperar conexões interrompidas e oferece o botão Tentar novamente na própria tela. O capturador Windows atualizado recupera a disposição do monitor ao voltar à sessão interativa e repete a abertura da captura se o primeiro início falhar.

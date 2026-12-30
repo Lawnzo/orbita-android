@@ -23,14 +23,15 @@ body.native-video{background:transparent}body.native-video #stage{background:tra
 #displayOptions,body.full #displayOptions{display:block;left:64px;right:auto;top:12px;z-index:23;width:min(440px,calc(100vw - 16px));max-height:calc(100dvh - 16px)}
 #shortcuts,body.full #shortcuts{display:flex;position:fixed;z-index:23;flex-wrap:wrap;width:min(390px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 22px #0005}
 #shortcuts .panelHeading{flex-basis:100%;padding-bottom:4px}#shortcuts button{min-height:44px}
-#displayOptions button{min-height:44px}#state:empty,body.full #state:empty{display:none}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#retryVideo{position:fixed;right:12px;top:52px;z-index:14}#displayOptions button{min-height:44px}#state:empty,body.full #state:empty{display:none}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 #localCursor{position:fixed;left:0;top:0;width:20px;height:26px;pointer-events:none;z-index:11;filter:drop-shadow(1px 1px 1px #000);will-change:transform;}
 #localCursor::before,#localCursor::after{content:'';position:absolute;inset:0;clip-path:polygon(0 0,0 78%,25% 60%,43% 100%,61% 91%,43% 53%,78% 53%);background:#131313;}
 #localCursor::after{inset:2px 3px 3px 2px;background:#fff;}
 </style>
-<div id="toolbar" hidden aria-label="Controles da transmissão"><button id="displayMenu" aria-expanded="false" aria-controls="displayOptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Exibição</button><button id="tools" aria-pressed="false" aria-controls="shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M7 16h10"/></svg>Atalhos</button><button id="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3H3v18h6m4-14 5 5-5 5M7 12h15"/></svg>Sair</button></div><div id="displayOptions" hidden aria-label="Opções de exibição"><div class="panelHeading"><strong>Exibição</strong><button id="closeDisplay" aria-label="Fechar opções de exibição">Fechar</button></div><div class="modeHint">Ajustar: tela inteira. Preencher: mantém a proporção, com possível recorte.</div><div class="displayGroup"><button id="fit" aria-pressed="true">Ajustar</button><button id="fill" aria-pressed="false" title="Mantém a proporção; pode recortar as bordas">Preencher</button></div><div class="displayGroup"><button id="keyboard">Teclado</button><button id="fullscreen">Mostrar barras do Android</button></div><div class="displayGroup"><button id="minus" aria-label="Diminuir zoom">−</button><span id="zoomLevel">100%</span><button id="plus" aria-label="Aumentar zoom">+</button><button id="pan" aria-pressed="false">Mover</button><button id="rotate">Girar</button></div><div class="displayGroup"><button id="quality">1080p · 60 FPS</button><button id="nativeRenderer">Nativo</button><button id="webVideo">WebView</button><button id="compatible">Compatível</button></div><div id="profiles" hidden class="displayGroup"><button id="q1080">1080p · 60 FPS</button><button id="q720">720p · 60 FPS</button><button id="q30">1080p · 30 FPS</button></div><div id="videoStats"></div><div id="deviceSize" style="padding-top:8px;font-size:11px;color:var(--muted)"></div></div>
+<div id="toolbar" hidden aria-label="Controles da transmissão"><button id="displayMenu" aria-expanded="false" aria-controls="displayOptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Exibição</button><button id="tools" aria-pressed="false" aria-controls="shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M7 16h10"/></svg>Atalhos</button><button id="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3H3v18h6m4-14 5 5-5 5M7 12h15"/></svg>Sair</button></div><div id="displayOptions" hidden aria-label="Opções de exibição"><div class="panelHeading"><strong>Exibição</strong><button id="closeDisplay" aria-label="Fechar opções de exibição">Fechar</button></div><div class="modeHint">Ajustar: tela inteira. Preencher: mantém a proporção, com possível recorte.</div><div class="displayGroup"><button id="fit" aria-pressed="true">Ajustar</button><button id="fill" aria-pressed="false" title="Mantém a proporção; pode recortar as bordas">Preencher</button></div><div class="displayGroup"><button id="keyboard">Teclado</button><button id="fullscreen">Mostrar barras do Android</button></div><div class="displayGroup"><button id="minus" aria-label="Diminuir zoom">−</button><span id="zoomLevel">100%</span><button id="plus" aria-label="Aumentar zoom">+</button><button id="pan" aria-pressed="false">Mover</button><button id="rotate">Girar</button></div><div class="displayGroup"><button id="quality">1080p · 60 FPS</button><button id="nativeRenderer">Nativo</button><button id="webVideo">WebView</button><button id="compatible">Compatível</button></div><div id="profiles" hidden class="displayGroup"><button id="q1080">1080p · 60 FPS</button><button id="q720">720p · 60 FPS</button><button id="q30">1080p · 30 FPS</button></div><div class="displayGroup" aria-label="Controle por toque"><button id="touchDirect" aria-pressed="true">Toque direto</button><button id="touchTrackpad" aria-pressed="false">Touchpad</button></div><div class="modeHint" id="touchHint"></div><div id="videoStats"></div><div id="deviceSize" style="padding-top:8px;font-size:11px;color:var(--muted)"></div></div>
 <div id="state" role="status">Conectando…</div>
+<button id="retryVideo" hidden>Tentar novamente</button>
 <div id="shortcuts" hidden aria-label="Atalhos"><div class="panelHeading"><strong>Atalhos</strong><button id="closeShortcuts" aria-label="Fechar atalhos">Fechar</button></div><button id="escape">Esc</button><button id="tab">Tab</button><button id="ctrl" aria-pressed="false">Ctrl</button><button id="alt" aria-pressed="false">Alt</button><button id="shift" aria-pressed="false">Shift</button><button id="win">Windows</button><button id="cad">Ctrl+Alt+Del</button><button id="disconnect">Desconectar</button></div>
 <textarea id="nativeKeyboard" aria-label="Teclado do Android para o PC" autocomplete="off" autocapitalize="off" spellcheck="false" style="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;font-size:16px;z-index:-1"></textarea>
 <div id="stage"><div id="viewport"><div id="desktop"><canvas id="picture" tabindex="0" aria-label="Tela do computador"></canvas></div></div><div id="panOverlay" hidden aria-label="Arraste para mover a imagem ampliada"></div><button id="reveal" aria-label="Menu Órbita. Arraste para mover." aria-expanded="false" aria-controls="toolbar" title="Abrir controles. Arraste para mover."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-35 12 12)"/></svg></button></div>
@@ -41,6 +42,7 @@ body.native-video{background:transparent}body.native-video #stage{background:tra
 import RFB from './novnc/core/rfb.js';
 import {installStreamControls} from './stream-controls.js';
 import {LatestPointer, DecodeBudget, frameGeometry} from './stream-core.js';
+import {TouchControl} from './touch-control.js';
 import Keyboard from './novnc/core/input/keyboard.js';
 import keysyms from './novnc/core/input/keysymdef.js';
 const el=id=>document.getElementById(id),state=text=>el('state').textContent=text;
@@ -55,8 +57,26 @@ new ResizeObserver(()=>{centerNext=true;layout();}).observe(el('viewport'));
 function closeDisplay(){el('displayOptions').hidden=true;el('displayMenu').setAttribute('aria-expanded','false');}
 function setMode(value,save=true){mode=value==='fill'?'fill':'fit';if(save)window.OrbitaDisplay?.viewMode?.(mode);zoom=1;centerNext=true;for(const[id,name]of[['fit','fit'],['fill','fill']])el(id).setAttribute('aria-pressed',String(mode===name));layout();state(mode==='fit'?'Tela inteira · proporção original.':'Preencher · proporção original, com possível recorte nas bordas.');}
 function releaseDecoder(){if(latest){latest.close();latest=null;}if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;}
-function closeTransport(){el('videoStats').textContent='';hideLocalCursor();nativeActive=false;clearTimeout(retryTimer);mouseMotion.cancel();decodeBudget.reset();cancelAnimationFrame(paint);paint=0;if(ws){ws.onclose=null;ws.close();ws=null;}releaseDecoder();connected=false;}
-function retry(){if(manual)return;if(retries>=4){state('Conexão interrompida. Volte e conecte novamente.');return;}const delay=[1000,2000,4000,8000][retries++];state('Reconectando ao vídeo…');clearTimeout(retryTimer);retryTimer=setTimeout(()=>window.OrbitaDisplay?.reconnect(),delay);}
+function closeTransport(){touch.cancel();buttons=0;el('retryVideo').hidden=true;el('videoStats').textContent='';hideLocalCursor();nativeActive=false;clearTimeout(retryTimer);mouseMotion.cancel();decodeBudget.reset();cancelAnimationFrame(paint);paint=0;if(ws){ws.onclose=null;ws.close();ws=null;}releaseDecoder();connected=false;}
+function retry(message){
+    if(manual)return;
+    touch.cancel();buttons=0;mouseMotion.cancel();hideLocalCursor();connected=false;
+    clearTimeout(retryTimer);
+    const delays=[500,1000,2000,4000,6000,8000];
+    if(retries>=delays.length){
+        state(message||'Conexão interrompida.');
+        el('retryVideo').hidden=false;
+        return;
+    }
+    state('Reconectando ao vídeo…');
+    retryTimer=setTimeout(()=>window.OrbitaDisplay?.reconnect(),delays[retries++]);
+}
+el('retryVideo').onclick=()=>{
+    manual=false;retries=0;clearTimeout(retryTimer);
+    el('retryVideo').hidden=true;state('Reconectando ao vídeo…');
+    window.OrbitaDisplay?.reconnect();
+};
+
 function render(frame){decodeBudget.output();if(latest)latest.close();latest=frame;if(paint)return;paint=requestAnimationFrame(()=>{paint=0;if(!latest)return;const current=latest;latest=null;if(picture.width!==current.displayWidth||picture.height!==current.displayHeight){picture.width=current.displayWidth;picture.height=current.displayHeight;centerNext=true;layout();}ctx.drawImage(current,0,0,picture.width,picture.height);current.close();drawn++;const now=performance.now();if(now-lastFps>1500){displayedFps=Math.round(drawn*1000/(now-lastFps));state('');el('videoStats').textContent=picture.width+' × '+picture.height+' · '+displayedFps+' FPS · WebView';drawn=0;lastFps=now;}});}
 async function configure(value,active){meta=value;configureCursor(value.cursorEmbedded===false);desktopWidth=value.desktopWidth;desktopHeight=value.desktopHeight;profile=value.profile||profile;decoderConfig={codec:value.codec,codedWidth:value.width||1920,codedHeight:value.height||1080,hardwareAcceleration:'prefer-hardware',optimizeForLatency:true};const supported=await VideoDecoder.isConfigSupported(decoderConfig);if(active!==ws)return;if(!supported.supported)throw new Error('Vídeo não suportado pelo aparelho. Use Compatível.');releaseDecoder();decoder=new VideoDecoder({output:render,error:()=>{manual=true;closeTransport();state('Falha ao decodificar vídeo. Experimente outro perfil ou o modo Compatível.');}});decoder.configure(decoderConfig);decodeBudget.reset();waitingKey=true;connected=true;retries=0;drawn=0;lastFps=performance.now();el('quality').textContent=profile==='fast'?'720p · 60 FPS':profile==='detail'?'1080p · 30 FPS':'1080p · 60 FPS';el('quality').textContent=value.width+' × '+value.height+' · '+value.fps+' FPS';state('Vídeo conectado…');el('videoStats').textContent=value.width+' × '+value.height+' · alvo '+value.fps+' FPS · WebView';}
 function nativeSession(session){
@@ -70,12 +90,12 @@ window.nativeVideoEvent=event=>{
     if(!nativeActive)return;
     if(event.type==='video'){meta=event;desktopWidth=event.desktopWidth||event.width;desktopHeight=event.desktopHeight||event.height;picture.width=event.width;picture.height=event.height;el('quality').textContent=event.width+' × '+event.height+' · '+event.fps+' FPS';configureCursor(event.cursorEmbedded===false);centerNext=true;layout();state('Preparando o decodificador nativo…');}
     else if(event.type==='ready'){connected=true;retries=0;state('');el('videoStats').textContent=picture.width+' × '+picture.height+' · '+(event.hardware?'Hardware':'Software')+' · '+event.decoder;}
-    else if(event.type==='stats'){if(connected)state('');el('videoStats').textContent=picture.width+' × '+picture.height+' · '+(event.videoCodec==='hevc'?'H.265':'H.264')+' · Recebidos: '+event.receivedFps+' FPS · decodificados: '+event.decodedFps+' FPS · renderizados: '+event.presentedFps+' FPS · processamento: '+event.decodeMs+' ms · '+event.mbps+' Mbps · '+(event.hardware?'hardware':'software')+(event.lowLatency?' · baixa latência ativa':'')+(event.decoder?' · '+event.decoder:'')+(event.ackMs>=0?' · rede '+event.ackMs+' ms':'')+' · fila '+event.queue;}
+    else if(event.type==='stats'){if(connected)state('');el('videoStats').textContent=picture.width+' × '+picture.height+' · '+(event.videoCodec==='hevc'?'H.265':'H.264')+' · Recebidos: '+event.receivedFps+' FPS · decodificados: '+event.decodedFps+' FPS · renderizados: '+event.presentedFps+' FPS · processamento: '+event.decodeMs+' ms · '+event.mbps+' Mbps · '+(event.hardware?'hardware':'software')+(event.lowLatency?' · baixa latência ativa':'')+(event.decoder?' · '+event.decoder:'')+(event.ackMs>=0?' · rede '+event.ackMs+' ms':'')+' · fila '+event.queue+(event.surfaceMs>=0?' · tela '+event.surfaceMs+' ms':'')+(event.displayHz>0?' · '+event.displayHz+' Hz':'');}
     else if(event.type==='closed'){connected=false;retry();}
-    else if(event.type==='error'){connected=false;manual=true;state(event.message);}
+    else if(event.type==='error'){touch.cancel();connected=false;manual=true;state(event.message);el('retryVideo').hidden=false;}
 };
-window.connectPC=session=>{document.documentElement.dataset.theme=session.theme||'dark';setMode(session.viewMode||'fit',false);if(el('deviceSize')&&session.displayWidth&&session.displayHeight)el('deviceSize').textContent='Tela do aparelho: '+Math.max(session.displayWidth,session.displayHeight)+' × '+Math.min(session.displayWidth,session.displayHeight);if(session.nativeVideo){nativeSession(session);return;}document.body.classList.remove('native-video');if(!window.VideoDecoder){state('Este WebView não oferece vídeo acelerado. Use Compatível.');return;}closeTransport();manual=false;profile=session.profile||profile;const active=new WebSocket(session.endpoint+'/video?ticket='+encodeURIComponent(session.ticket),['binary']);ws=active;active.binaryType='arraybuffer';let configuration=Promise.resolve();active.onmessage=event=>{if(active!==ws)return;if(typeof event.data==='string'){const value=JSON.parse(event.data);if(value.type==='error'){manual=true;closeTransport();state(value.message);return;}if(value.type==='video')configuration=configure(value,active).catch(error=>{manual=true;closeTransport();state(error.message);});return;}configuration.then(()=>{if(active!==ws||!decoder||decoder.state!=='configured')return;const view=new DataView(event.data);if(view.byteLength<10)return;const key=view.getUint8(0)===1;const decision=decodeBudget.accept(key,decoder.decodeQueueSize);if(!decision.decode)return;if(decision.reset){decoder.reset();decoder.configure(decoderConfig);}waitingKey=false;const timestamp=view.getUint32(1)*4294967296+view.getUint32(5);try{decoder.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp,data:new Uint8Array(event.data,9)}));}catch(error){state('Falha ao abrir o quadro de vídeo. Reconecte.');}});};active.onclose=()=>{if(active!==ws)return;connected=false;retry();};active.onerror=()=>state('Não foi possível conectar ao vídeo. Confira o PC e o Tailscale.');state('Conectando ao vídeo acelerado…');};
-window.retryFailed=()=>retry();window.resumeSession=()=>{if(!manual&&!connected)window.OrbitaDisplay?.reconnect();};window.pauseSession=()=>{closeTransport();};
+window.connectPC=session=>{setTouchMode(session.touchMode,false);document.documentElement.dataset.theme=session.theme||'dark';setMode(session.viewMode||'fit',false);if(el('deviceSize')&&session.displayWidth&&session.displayHeight)el('deviceSize').textContent='Tela do aparelho: '+Math.max(session.displayWidth,session.displayHeight)+' × '+Math.min(session.displayWidth,session.displayHeight);if(session.nativeVideo){nativeSession(session);return;}document.body.classList.remove('native-video');if(!window.VideoDecoder){state('Este WebView não oferece vídeo acelerado. Use Compatível.');return;}closeTransport();manual=false;profile=session.profile||profile;const active=new WebSocket(session.endpoint+'/video?ticket='+encodeURIComponent(session.ticket),['binary']);ws=active;active.binaryType='arraybuffer';let configuration=Promise.resolve();active.onmessage=event=>{if(active!==ws)return;if(typeof event.data==='string'){const value=JSON.parse(event.data);if(value.type==='error'){manual=true;closeTransport();state(value.message);return;}if(value.type==='video')configuration=configure(value,active).catch(error=>{manual=true;closeTransport();state(error.message);});return;}configuration.then(()=>{if(active!==ws||!decoder||decoder.state!=='configured')return;const view=new DataView(event.data);if(view.byteLength<10)return;const key=view.getUint8(0)===1;const decision=decodeBudget.accept(key,decoder.decodeQueueSize);if(!decision.decode)return;if(decision.reset){decoder.reset();decoder.configure(decoderConfig);}waitingKey=false;const timestamp=view.getUint32(1)*4294967296+view.getUint32(5);try{decoder.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp,data:new Uint8Array(event.data,9)}));}catch(error){state('Falha ao abrir o quadro de vídeo. Reconecte.');}});};active.onclose=()=>{if(active!==ws)return;connected=false;retry();};active.onerror=()=>state('Não foi possível conectar ao vídeo. Confira o PC e o Tailscale.');state('Conectando ao vídeo acelerado…');};
+window.retryFailed=message=>{if(manual){state(message||'Conexão interrompida.');el('retryVideo').hidden=false;}else retry(message);};window.resumeSession=()=>{if(!manual&&!connected)window.OrbitaDisplay?.reconnect();};window.pauseSession=()=>{closeTransport();};
 const bytes=[];const sock={sQpush8:n=>bytes.push(n&255),sQpush16(n){this.sQpush8(n>>>8);this.sQpush8(n);},sQpush32(n){this.sQpush16(n>>>16);this.sQpush16(n);},flush(){if(ws?.readyState===WebSocket.OPEN)ws.send(new Uint8Array(bytes));bytes.length=0;}};
 function key(keysym,code,down){if(down===undefined){key(keysym,code,true);key(keysym,code,false);return;}RFB.messages.keyEvent(sock,keysym,down?1:0);}
 const rfb={sendKey:key,sendCtrlAltDel(){for(const n of[0xffe3,0xffe9,0xffff])key(n,null,true);for(const n of[0xffff,0xffe9,0xffe3])key(n,null,false);}};
@@ -84,6 +104,7 @@ function hideLocalCursor(){el('localCursor').hidden=true;}
 function configureCursor(enabled){localCursorEnabled=enabled;picture.style.cursor=enabled?'default':'none';el('viewport').style.cursor=enabled?'default':'none';hideLocalCursor();}
 function showLocalCursor(e){
     if(!localCursorEnabled||!connected||pan||e.pointerType==='mouse'){hideLocalCursor();return;}
+    if(e.pointerType==='touch')return;
     const r=picture.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom){hideLocalCursor();return;}
     const cursor=el('localCursor');
@@ -91,19 +112,67 @@ function showLocalCursor(e){
     cursor.hidden=false;
 }
 for(const type of ['pointerenter','pointermove','pointerdown','pointerup'])picture.addEventListener(type,showLocalCursor);
-picture.addEventListener('pointerleave',hideLocalCursor);
+picture.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'||touch.mode!=='trackpad')hideLocalCursor();});
 picture.addEventListener('pointercancel',hideLocalCursor);
 function position(e){const r=picture.getBoundingClientRect();return{x:Math.max(0,Math.min(desktopWidth-1,Math.floor((e.clientX-r.left)*desktopWidth/r.width))),y:Math.max(0,Math.min(desktopHeight-1,Math.floor((e.clientY-r.top)*desktopHeight/r.height)))};}
 let buttons=0,lastPoint={x:0,y:0};
 const mouseMotion=new LatestPointer((p,mask,critical)=>{if(!connected||!ws||ws.readyState!==WebSocket.OPEN)return;if(!critical&&ws.bufferedAmount>2048)return;lastPoint=p;RFB.messages.pointerEvent(sock,p.x,p.y,mask);});
 function pointer(p,mask=buttons){mouseMotion.send(p,mask);}
-const touches=new Map();let touchStart=null,multi=false,longPress=null,dragging=false,scrollY=0;
-picture.oncontextmenu=e=>e.preventDefault();picture.onpointerdown=e=>{e.preventDefault();if(!connected)return;picture.setPointerCapture(e.pointerId);if(document.activeElement!==input)picture.focus({preventScroll:true});const p=position(e);if(e.pointerType!=='touch'){if(e.button>2)return;buttons|=[1,2,4][e.button]||1;pointer(p);return;}touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){multi=false;dragging=false;touchStart={id:e.pointerId,x:e.clientX,y:e.clientY,p,time:performance.now()};longPress=setTimeout(()=>{if(touchStart&&!dragging&&!multi){pointer(p,4);pointer(p,0);touchStart=null;}},500);}else{clearTimeout(longPress);multi=true;if(dragging){buttons=0;pointer(p,0);}dragging=false;scrollY=[...touches.values()].reduce((n,p)=>n+p.y,0)/touches.size;}};
-picture.onpointermove=e=>{const p=position(e);if(e.pointerType!=='touch'){mouseMotion.move(p,buttons);return;}if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(multi&&touches.size>=2){const y=[...touches.values()].reduce((n,p)=>n+p.y,0)/touches.size;const delta=y-scrollY;if(Math.abs(delta)>14){pointer(p,delta>0?8:16);pointer(p,0);scrollY=y;}return;}if(multi)return;if(touchStart&&Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y)>7){clearTimeout(longPress);dragging=true;buttons=1;pointer(p);}};
-function pointerUp(e){clearTimeout(longPress);const p=position(e);if(e.pointerType!=='touch'){if(e.button>2)return;buttons&=~([1,2,4][e.button]||1);pointer(p);return;}touches.delete(e.pointerId);if(dragging){buttons=0;pointer(p,0);}else if(!multi&&touchStart){pointer(p,1);pointer(p,0);}if(touches.size===0){multi=false;touchStart=null;dragging=false;}}
-picture.onpointerup=pointerUp;picture.onpointercancel=e=>{touches.delete(e.pointerId);touchStart=null;buttons=0;pointer(lastPoint,0);};picture.onwheel=e=>{e.preventDefault();const p=position(e);pointer(p,buttons|(e.deltaY<0?8:16));pointer(p,buttons);};
+const bounded=(x,y)=>({x:Math.max(0,Math.min(desktopWidth-1,x)),y:Math.max(0,Math.min(desktopHeight-1,y))});
+function showTouchPoint(point){
+    if(!localCursorEnabled||!connected||pan)return;
+    const r=picture.getBoundingClientRect();
+    const x=r.left+point.x*r.width/desktopWidth,y=r.top+point.y*r.height/desktopHeight;
+    if(x<0||x>=innerWidth||y<0||y>=innerHeight){hideLocalCursor();return;}
+    const cursor=el('localCursor');
+    cursor.style.transform='translate3d('+x+'px,'+y+'px,0)';
+    cursor.hidden=false;
+}
+const touch=new TouchControl({
+    locate:(x,y)=>position({clientX:x,clientY:y}),
+    relative:(p,dx,dy)=>{const r=picture.getBoundingClientRect();return bounded(p.x+dx*desktopWidth/r.width,p.y+dy*desktopHeight/r.height);},
+    current:()=>touch.point||bounded(desktopWidth/2,desktopHeight/2),
+    move:(p,mask)=>mouseMotion.move({x:Math.round(p.x),y:Math.round(p.y)},mask),
+    send:(p,mask)=>pointer(bounded(Math.floor(p.x),Math.floor(p.y)),mask),
+    show:showTouchPoint
+});
+function setTouchMode(mode,save=true){
+    touch.setMode(mode);hideLocalCursor();
+    const trackpad=touch.mode==='trackpad';
+    el('touchDirect').setAttribute('aria-pressed',String(!trackpad));
+    el('touchTrackpad').setAttribute('aria-pressed',String(trackpad));
+    el('touchHint').textContent=trackpad?'Deslize para mover, toque para clicar ou toque duas vezes e segure para arrastar. Dois dedos rolam.':'Toque para clicar, deslize para arrastar, segure para o clique direito. Dois dedos rolam.';
+    if(save)window.OrbitaDisplay?.touchMode?.(touch.mode);
+}
+el('touchDirect').onclick=()=>setTouchMode('direct');
+el('touchTrackpad').onclick=()=>setTouchMode('trackpad');
+picture.oncontextmenu=e=>e.preventDefault();
+picture.onpointerdown=e=>{
+    e.preventDefault();if(!connected||!desktopWidth||!desktopHeight)return;
+    picture.setPointerCapture(e.pointerId);
+    if(document.activeElement!==input)picture.focus({preventScroll:true});
+    if(e.pointerType==='touch'){touch.down(e.pointerId,e.clientX,e.clientY);return;}
+    if(e.button>2)return;buttons|=[1,2,4][e.button]||1;pointer(position(e));
+};
+picture.onpointermove=e=>{
+    if(e.pointerType==='touch'){touch.motion(e.pointerId,e.clientX,e.clientY);return;}
+    mouseMotion.move(position(e),buttons);
+};
+picture.onpointerup=e=>{
+    if(e.pointerType==='touch'){touch.up(e.pointerId,e.clientX,e.clientY);return;}
+    if(e.button>2)return;buttons&=~([1,2,4][e.button]||1);pointer(position(e));
+};
+picture.onpointercancel=e=>{
+    if(e.pointerType==='touch')touch.cancel();
+    else{buttons=0;pointer(lastPoint,0);}
+};
+picture.onlostpointercapture=e=>{
+    if(e.pointerType==='touch'&&touch.fingers.has(e.pointerId))touch.cancel();
+};
+picture.onwheel=e=>{e.preventDefault();const p=position(e);pointer(p,buttons|(e.deltaY<0?8:16));pointer(p,buttons);};
+
 el('fit').onclick=()=>{setMode('fit');closeDisplay();};el('fill').onclick=()=>{setMode('fill');closeDisplay();};for(const[id,delta]of[['plus',.25],['minus',-.25]])el(id).onclick=()=>{zoom=Math.max(1,Math.min(3,zoom+delta));centerNext=true;layout();};
-el('pan').onclick=()=>{pan=!pan;if(pan)hideLocalCursor();el('pan').setAttribute('aria-pressed',String(pan));el('panOverlay').hidden=!pan;};let panDrag=null;el('panOverlay').onpointerdown=e=>{panDrag={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);};el('panOverlay').onpointermove=e=>{if(!panDrag)return;el('viewport').scrollLeft-=e.clientX-panDrag.x;el('viewport').scrollTop-=e.clientY-panDrag.y;panDrag={x:e.clientX,y:e.clientY};};el('panOverlay').onpointerup=el('panOverlay').onpointercancel=()=>panDrag=null;
+el('pan').onclick=()=>{pan=!pan;if(pan){touch.cancel();hideLocalCursor();}el('pan').setAttribute('aria-pressed',String(pan));el('panOverlay').hidden=!pan;};let panDrag=null;el('panOverlay').onpointerdown=e=>{panDrag={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);};el('panOverlay').onpointermove=e=>{if(!panDrag)return;el('viewport').scrollLeft-=e.clientX-panDrag.x;el('viewport').scrollTop-=e.clientY-panDrag.y;panDrag={x:e.clientX,y:e.clientY};};el('panOverlay').onpointerup=el('panOverlay').onpointercancel=()=>panDrag=null;
 el('keyboard').onclick=()=>{if(document.activeElement===input)input.blur();else{input.focus();input.setSelectionRange(input.value.length,input.value.length);}};el('tools').onclick=()=>{el('shortcuts').hidden=!el('shortcuts').hidden;};
 let previous='_'.repeat(99);input.value=previous;for(const target of[input,picture]){const keyboard=new Keyboard(target);keyboard.onkeyevent=key;keyboard.grab();}
 input.addEventListener('input',()=>{let next=input.value,i=0;while(i<previous.length&&i<next.length&&previous[i]===next[i])i++;for(let n=i;n<previous.length;n++)key(0xff08,'Backspace');for(const c of next.slice(i))key(c==='\n'?0xff0d:keysyms.lookup(c.codePointAt(0)));previous=next;if(next.length>200||next.length<1){input.value=previous='_'.repeat(99);input.setSelectionRange(99,99);}});
