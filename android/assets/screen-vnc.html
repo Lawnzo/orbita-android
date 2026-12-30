@@ -22,15 +22,18 @@
 #shortcuts .panelHeading{flex-basis:100%;padding-bottom:4px}#shortcuts button{min-height:44px}
 #displayOptions button{min-height:44px}#state:empty{display:none}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
+#desktop canvas{touch-action:none}
+#touchCursor{position:fixed;top:0;left:0;z-index:4;width:18px;height:24px;pointer-events:none}
 </style>
-<div id="toolbar" hidden aria-label="Controles da transmissão"><button id="displayMenu" aria-expanded="false" aria-controls="displayOptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Exibição</button><button id="tools" aria-pressed="false" aria-controls="shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M7 16h10"/></svg>Atalhos</button><button id="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3H3v18h6m4-14 5 5-5 5M7 12h15"/></svg>Sair</button></div><div id="displayOptions" hidden aria-label="Opções de exibição"><div class="panelHeading"><strong>Exibição</strong><button id="closeDisplay" aria-label="Fechar opções de exibição">Fechar</button></div><div class="displayGroup"><button id="fit" aria-pressed="true">Ajustar</button><button id="fill" aria-pressed="false" title="Mantém a proporção; pode recortar as bordas">Preencher</button></div><div class="displayGroup"><button id="keyboard">Teclado</button><button id="fullscreen">Mostrar barras do Android</button></div><div class="displayGroup"><button id="minus" aria-label="Diminuir zoom">−</button><span id="zoomLevel">100%</span><button id="plus" aria-label="Aumentar zoom">+</button><button id="pan" aria-pressed="false">Mover</button><button id="rotate">Girar</button></div><div class="displayGroup"><button id="quality">Fluida</button></div></div>
+<div id="toolbar" hidden aria-label="Controles da transmissão"><button id="displayMenu" aria-expanded="false" aria-controls="displayOptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>Exibição</button><button id="tools" aria-pressed="false" aria-controls="shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m3 0h2m3 0h3M5 12h2m3 0h2m3 0h3M7 16h10"/></svg>Atalhos</button><button id="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3H3v18h6m4-14 5 5-5 5M7 12h15"/></svg>Sair</button></div><div id="displayOptions" hidden aria-label="Opções de exibição"><div class="panelHeading"><strong>Exibição</strong><button id="closeDisplay" aria-label="Fechar opções de exibição">Fechar</button></div><div class="displayGroup"><button id="fit" aria-pressed="true">Ajustar</button><button id="fill" aria-pressed="false" title="Mantém a proporção; pode recortar as bordas">Preencher</button></div><div class="displayGroup"><button id="keyboard">Teclado</button><button id="fullscreen">Mostrar barras do Android</button></div><div class="displayGroup"><button id="minus" aria-label="Diminuir zoom">−</button><span id="zoomLevel">100%</span><button id="plus" aria-label="Aumentar zoom">+</button><button id="pan" aria-pressed="false">Mover</button><button id="rotate">Girar</button></div><div class="displayGroup"><button id="touchDirect" aria-pressed="true">Toque direto</button><button id="touchTrackpad" aria-pressed="false">Touchpad</button></div><div class="displayGroup"><button id="quality">Fluida</button><button id="resumeAccelerated" hidden>Voltar ao vídeo acelerado</button></div></div>
 <div id="state" role="status">Conectando…</div>
-<div id="shortcuts" hidden aria-label="Atalhos"><div class="panelHeading"><strong>Atalhos</strong><button id="closeShortcuts" aria-label="Fechar atalhos">Fechar</button></div><button id="escape">Esc</button><button id="tab">Tab</button><button id="ctrl" aria-pressed="false">Ctrl</button><button id="alt" aria-pressed="false">Alt</button><button id="shift" aria-pressed="false">Shift</button><button id="win">Windows</button><button id="cad">Ctrl+Alt+Del</button><button id="disconnect">Desconectar</button></div>
+<div id="shortcuts" hidden aria-label="Atalhos"><div class="panelHeading"><strong>Atalhos</strong><button id="closeShortcuts" aria-label="Fechar atalhos">Fechar</button></div><button id="escape">Esc</button><button id="tab">Tab</button><button id="enter">Enter</button><button id="ctrl" aria-pressed="false">Ctrl</button><button id="alt" aria-pressed="false">Alt</button><button id="shift" aria-pressed="false">Shift</button><button id="win">Windows</button><button id="cad">Ctrl+Alt+Del</button><button id="disconnect">Desconectar</button></div>
 <textarea id="nativeKeyboard" aria-label="Teclado do Android para o PC" autocomplete="off" autocapitalize="off" spellcheck="false" style="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;font-size:16px;z-index:-1"></textarea>
-<div id="stage"><div id="viewport"><div id="desktop"></div></div><div id="panOverlay" hidden aria-label="Arraste para mover a imagem ampliada"></div><button id="reveal" aria-label="Menu Órbita. Arraste para mover." aria-expanded="false" aria-controls="toolbar" title="Abrir controles. Arraste para mover."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-35 12 12)"/></svg></button></div>
+<div id="stage"><div id="viewport"><div id="desktop"></div></div><svg id="touchCursor" viewBox="0 0 18 24" aria-hidden="true" hidden><path d="M1 1v17l4-4 4 8 3-2-4-7h7z" fill="white" stroke="#111"/></svg><div id="panOverlay" hidden aria-label="Arraste para mover a imagem ampliada"></div><button id="reveal" aria-label="Menu Órbita. Arraste para mover." aria-expanded="false" aria-controls="toolbar" title="Abrir controles. Arraste para mover."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-35 12 12)"/></svg></button></div>
 <script>window.connectPC=session=>{window.pcSession=session;};window.addEventListener('error',()=>{document.getElementById('state').textContent='Não foi possível abrir a tela. Volte e conecte novamente.';});</script>
 <script type="module">
 import RFB from './novnc/core/rfb.js';
+import {TouchControl} from './touch-control.js';
 import {installStreamControls} from './stream-controls.js';
 import Keyboard from './novnc/core/input/keyboard.js';
 import keysyms from './novnc/core/input/keysymdef.js';
@@ -41,14 +44,81 @@ const dimensions=new MutationObserver(()=>layout());
 new MutationObserver(()=>{const c=el('desktop').querySelector('canvas');if(c&&c!==canvas){canvas=c;dimensions.disconnect();dimensions.observe(c,{attributes:true,attributeFilter:['width','height']});centerNext=true;layout();}}).observe(el('desktop'),{childList:true,subtree:true});
 new ResizeObserver(()=>{centerNext=true;layout();}).observe(el('viewport'));
 function setMode(value,save=true){mode=value;if(save)window.OrbitaDisplay?.viewMode?.(value);zoom=1;centerNext=true;el('fit').setAttribute('aria-pressed',String(mode==='fit'));el('fill').setAttribute('aria-pressed',String(mode==='fill'));layout();state(mode==='fill'?'Preencher · imagem ampliada, com bordas recortadas. Use Mover para explorar.':'Ajustar · toda a área de trabalho visível.');}
-function scheduleRetry(){clearTimeout(retryTimer);if(manual)return;if(retries>=4||!window.OrbitaDisplay){state('Sem conexão. Volte à Órbita e conecte novamente.');return;}const seconds=[2,4,8,15][retries++];state('Conexão interrompida · reconectando em '+seconds+'s ('+retries+'/4)…');retryTimer=setTimeout(()=>window.OrbitaDisplay.reconnect(),seconds*1000);}
-window.retryFailed=()=>scheduleRetry();window.resumeSession=()=>{if(!manual&&!connected)window.OrbitaDisplay?.reconnect();};
-window.connectPC=session=>{document.documentElement.dataset.theme=session.theme||'dark';mode=session.viewMode==='fill'?'fill':'fit';clearTimeout(retryTimer);manual=false;try{const previous=rfb;rfb=null;previous?.disconnect();const active=new RFB(el('desktop'),session.endpoint+'/screen?ticket='+encodeURIComponent(session.ticket),{credentials:{password:session.vncPassword}});rfb=active;rfb.scaleViewport=true;rfb.clipViewport=false;rfb.resizeSession=false;rfb.qualityLevel=qualities[quality][1];rfb.compressionLevel=qualities[quality][2];state('Conectando ao seu PC…');rfb.addEventListener('connect',()=>{if(active!==rfb)return;connected=true;retries=0;if(firstConnection){setMode(mode,false);firstConnection=false;if(session.viewMode==='stretch')state('Para preencher sem recorte, use o modo de vídeo acelerado.');}else{layout();state('Conexão restabelecida.');}});rfb.addEventListener('disconnect',()=>{if(active!==rfb)return;connected=false;if(manual)state('Sessão encerrada. Volte à Órbita para conectar.');else scheduleRetry();});rfb.addEventListener('securityfailure',()=>{manual=true;state('Autenticação recusada. Volte e verifique o pareamento.');});}catch(e){scheduleRetry();}};
-if(window.pcSession){window.connectPC(window.pcSession);delete window.pcSession;}
+let temporaryCompatibility=false;
+function reconnect(){if(temporaryCompatibility)window.OrbitaDisplay?.reconnectCompatible();else window.OrbitaDisplay?.reconnect();}
+function scheduleRetry(){clearTimeout(retryTimer);if(manual)return;if(retries>=4||!window.OrbitaDisplay){state('Sem conexão. Volte à Órbita e conecte novamente.');return;}const seconds=[2,4,8,15][retries++];state('Conexão interrompida · reconectando em '+seconds+'s ('+retries+'/4)…');retryTimer=setTimeout(reconnect,seconds*1000);}
+window.retryFailed=()=>{manual=false;scheduleRetry();};window.resumeSession=()=>{if(!manual&&!connected)reconnect();};
+window.connectPC=session=>{setTouchMode(session.touchMode,false);connected=false;temporaryCompatibility=session.temporaryCompatibility===true;el('resumeAccelerated').hidden=!temporaryCompatibility;document.documentElement.dataset.theme=session.theme||'dark';mode=session.viewMode==='fill'?'fill':'fit';clearTimeout(retryTimer);manual=false;try{const previous=rfb;rfb=null;previous?.disconnect();const active=new RFB(el('desktop'),session.endpoint+'/screen?ticket='+encodeURIComponent(session.ticket),{credentials:{password:session.vncPassword}});rfb=active;rfb.scaleViewport=true;rfb.clipViewport=false;rfb.resizeSession=false;rfb.qualityLevel=qualities[quality][1];rfb.compressionLevel=qualities[quality][2];state('Conectando ao seu PC…');rfb.addEventListener('connect',()=>{if(active!==rfb)return;connected=true;retries=0;if(firstConnection){setMode(mode,false);firstConnection=false;if(session.viewMode==='stretch')state('Para preencher sem recorte, use o modo de vídeo acelerado.');}else{layout();state('Conexão restabelecida.');}if(temporaryCompatibility)state('Modo compatível. Se o Windows estiver bloqueado, entre e volte ao vídeo acelerado pelo menu Exibição.');});rfb.addEventListener('disconnect',()=>{if(active!==rfb)return;connected=false;touch.cancel();el('touchCursor').hidden=true;if(manual)state('Sessão encerrada. Volte à Órbita para conectar.');else scheduleRetry();});rfb.addEventListener('securityfailure',()=>{manual=true;state('Autenticação recusada. Volte e verifique o pareamento.');});}catch(e){scheduleRetry();}};
+const desktop=el('desktop');
+const cursor=el('touchCursor');
+const bounded=(x,y)=>({x:Math.max(0,Math.min(.999999,x)),y:Math.max(0,Math.min(.999999,y))});
+function sendTouch(point,mask){
+    if(!connected||!canvas)return;
+    const rect=canvas.getBoundingClientRect();
+    // noVNC 1.7 converts canvas-relative CSS coordinates to framebuffer pixels.
+    rfb._sendMouse(point.x*rect.width,point.y*rect.height,mask);
+}
+const touch=new TouchControl({
+    locate:(x,y)=>{
+        const rect=canvas.getBoundingClientRect();
+        return bounded((x-rect.left)/rect.width,(y-rect.top)/rect.height);
+    },
+    relative:(p,dx,dy)=>{
+        const rect=canvas.getBoundingClientRect();
+        return bounded(p.x+dx/rect.width,p.y+dy/rect.height);
+    },
+    current:()=>touch.point||{x:.5,y:.5},
+    move:sendTouch,
+    send:sendTouch,
+    show:point=>{
+        if(touch.mode!=='trackpad')return;
+        const rect=canvas.getBoundingClientRect();
+        cursor.style.transform='translate('+ (rect.left+point.x*rect.width) +'px,'+ (rect.top+point.y*rect.height) +'px)';
+        cursor.hidden=false;
+    }
+});
+function setTouchMode(mode,save=true){
+    touch.setMode(mode);
+    cursor.hidden=true;
+    el('touchDirect').setAttribute('aria-pressed',String(touch.mode==='direct'));
+    el('touchTrackpad').setAttribute('aria-pressed',String(touch.mode==='trackpad'));
+    if(save)window.OrbitaDisplay?.touchMode?.(touch.mode);
+}
+el('touchDirect').onclick=()=>setTouchMode('direct');
+el('touchTrackpad').onclick=()=>setTouchMode('trackpad');
+
+desktop.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||e.target!==canvas||!connected)return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    if(document.activeElement!==input)rfb.focus();
+    touch.down(e.pointerId,e.clientX,e.clientY);
+},true);
+desktop.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')touch.motion(e.pointerId,e.clientX,e.clientY);
+    else cursor.hidden=true;
+},true);
+desktop.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch')touch.up(e.pointerId,e.clientX,e.clientY);
+},true);
+for(const type of ['pointercancel','lostpointercapture']){
+    desktop.addEventListener(type,e=>{
+        if(touch.fingers.has(e.pointerId))touch.cancel();
+    },true);
+}
+// The gesture is handled above. Suppress noVNC's parallel touch handlers
+// and compatibility mouse events, while leaving physical mouse input intact.
+for(const type of ['touchstart','touchmove','touchend','touchcancel']){
+    desktop.addEventListener(type,e=>{
+        if(e.target!==canvas)return;
+        e.preventDefault();
+        e.stopPropagation();
+    },{capture:true,passive:false});
+}
 function closeDisplay(){el('displayOptions').hidden=true;el('displayMenu').setAttribute('aria-expanded','false');}
 el('fit').onclick=()=>{setMode('fit');closeDisplay();};el('fill').onclick=()=>{setMode('fill');closeDisplay();};
 for(const [id,delta]of[['plus',.25],['minus',-.25]])el(id).onclick=()=>{zoom=Math.max(1,Math.min(3,zoom+delta));centerNext=true;layout();};
-el('pan').onclick=()=>{pan=!pan;el('pan').setAttribute('aria-pressed',String(pan));el('panOverlay').hidden=!pan;state(pan?'Arraste para explorar. Desative Mover para clicar no PC.':'Toque para clicar · dois dedos para rolar.');};
+el('pan').onclick=()=>{pan=!pan;if(pan){touch.cancel();cursor.hidden=true;}el('pan').setAttribute('aria-pressed',String(pan));el('panOverlay').hidden=!pan;state(pan?'Arraste para explorar. Desative Mover para clicar no PC.':'Toque para clicar · dois dedos para rolar.');};
 let drag=null;el('panOverlay').onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);};el('panOverlay').onpointermove=e=>{if(!drag)return;const v=el('viewport');v.scrollLeft-=e.clientX-drag.x;v.scrollTop-=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};};el('panOverlay').onpointerup=el('panOverlay').onpointercancel=()=>drag=null;
 el('keyboard').onclick=()=>{if(document.activeElement===input)input.blur();else{input.focus();input.setSelectionRange(input.value.length,input.value.length);}};el('tools').onclick=()=>{el('shortcuts').hidden=!el('shortcuts').hidden;el('tools').setAttribute('aria-pressed',String(!el('shortcuts').hidden));};
 window.setFullscreenState=value=>{document.body.classList.toggle('full',value);if(value)input.blur();centerNext=true;layout();};
@@ -58,13 +128,20 @@ const input=el('nativeKeyboard');let previous='_'.repeat(99);input.value=previou
 const keyboard=new Keyboard(input);keyboard.onkeyevent=(keysym,code,down)=>rfb?.sendKey(keysym,code,down);keyboard.grab();
 input.onfocus=()=>{if(rfb)rfb.focusOnClick=false;};input.onblur=()=>{if(rfb)rfb.focusOnClick=true;};
 input.addEventListener('input',()=>{if(!rfb)return;const next=input.value;let i=0;while(i<previous.length&&i<next.length&&previous[i]===next[i])i++;for(let n=i;n<previous.length;n++)rfb.sendKey(0xff08,'Backspace');for(const c of next.slice(i))rfb.sendKey(c==='\n'?0xff0d:keysyms.lookup(c.codePointAt(0)));previous=next;if(next.length>200||next.length<1){input.value=previous='_'.repeat(99);input.setSelectionRange(99,99);}});
-for(const [id,key]of[['escape',0xff1b],['tab',0xff09],['win',0xffeb]])el(id).onclick=()=>rfb?.sendKey(key);
+for(const [id,key]of[['escape',0xff1b],['tab',0xff09],['enter',0xff0d],['win',0xffeb]])el(id).onclick=()=>rfb?.sendKey(key);
+el('resumeAccelerated').onclick=()=>{
+    manual=true;clearTimeout(retryTimer);
+    const previous=rfb;rfb=null;previous?.disconnect();connected=false;
+    state('Voltando ao vídeo acelerado…');
+    window.OrbitaDisplay?.reconnect();
+};
 el('quality').onclick=()=>{quality=(quality+1)%qualities.length;el('quality').textContent=qualities[quality][0];if(rfb){rfb.qualityLevel=qualities[quality][1];rfb.compressionLevel=qualities[quality][2];}state('Qualidade '+qualities[quality][0].toLowerCase()+'.');};el('cad').onclick=()=>rfb?.sendCtrlAltDel();el('disconnect').onclick=()=>{manual=true;clearTimeout(retryTimer);rfb?.disconnect();};for(const[id,key]of[['ctrl',0xffe3],['alt',0xffe9],['shift',0xffe1]])el(id).onclick=()=>{if(!rfb)return;const down=el(id).getAttribute('aria-pressed')!=='true';rfb.sendKey(key,null,down);el(id).setAttribute('aria-pressed',String(down));};
-window.addEventListener('online',()=>{if(!manual&&retries>0){clearTimeout(retryTimer);window.OrbitaDisplay?.reconnect();}});window.addEventListener('pagehide',()=>{manual=true;clearTimeout(retryTimer);rfb?.disconnect();});
+window.addEventListener('online',()=>{if(!manual&&retries>0){clearTimeout(retryTimer);reconnect();}});window.addEventListener('pagehide',()=>{manual=true;clearTimeout(retryTimer);rfb?.disconnect();});
 
 el('closeDisplay').onclick=closeDisplay;
 el('displayMenu').onclick=()=>{const options=el('displayOptions');options.hidden=!options.hidden;el('displayMenu').setAttribute('aria-expanded',String(!options.hidden));if(!options.hidden){el('shortcuts').hidden=true;el('tools').setAttribute('aria-pressed','false');}};
 const shortcutsToggle=el('tools').onclick;el('tools').onclick=()=>{el('displayOptions').hidden=true;el('displayMenu').setAttribute('aria-expanded','false');shortcutsToggle();el('tools').setAttribute('aria-pressed',String(!el('shortcuts').hidden));};
 installStreamControls();
 window.setFullscreenState(true);
+if(window.pcSession){window.connectPC(window.pcSession);delete window.pcSession;}
 </script></html>

@@ -128,3 +128,9 @@ O aplicativo oferece H.264 e H.265 no ajuste Codec de vídeo. H.265 exige o comp
 ## Versão 1.19
 
 No vídeo acelerado, o menu Exibição oferece Toque direto e Touchpad em celulares e tablets. Os dois modos aceitam clique direito ao segurar e rolagem com dois dedos. O aplicativo tenta recuperar conexões interrompidas e oferece o botão Tentar novamente na própria tela. O capturador Windows atualizado recupera a disposição do monitor ao voltar à sessão interativa e repete a abertura da captura se o primeiro início falhar.
+
+## Versão 1.20
+
+O modo compatível agora oferece Toque direto, Touchpad e o atalho Enter. Se o vídeo acelerado for interrompido, o botão **Abrir tela de entrada** abre uma sessão compatível para fazer login pelo Windows. Depois de entrar, use **Exibição → Voltar ao vídeo acelerado**.
+
+A atualização é instalada pelo próprio Órbita no Android.

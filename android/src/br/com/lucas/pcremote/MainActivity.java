@@ -248,9 +248,11 @@ public class MainActivity extends Activity {
     }
     private void pairDialog(){EditText code=new EditText(this);code.setHint("Código de 10 números");code.setInputType(2);code.setSingleLine(true);new AlertDialog.Builder(this).setTitle("Parear com o PC").setMessage("No PC, abra Parear-aparelho.cmd. Digite o código mostrado. Ele vale por dez minutos e autoriza um aparelho da sua conta Tailscale.").setView(code).setNegativeButton("Cancelar",null).setPositiveButton("Parear",(d,w)->busy(()->{String value=code.getText().toString().trim();if(!value.matches("[0-9]{10}"))throw new IOException("Digite os dez números do código.");JSONObject result=api("/pair","POST",new JSONObject().put("code",value).put("name",Build.MANUFACTURER+" "+Build.MODEL));String newToken=result.getString("token");saveToken(newToken);token=newToken;return "Aparelho pareado com o PC.";})).show();}
     private void openScreen(){if(opening||screen!=null)return;opening=true;record("Tela remota","Conectando","Solicitando uma sessão ao PC.");if(screenButton!=null){screenButton.setEnabled(false);screenButton.setText("Conectando…");}io.execute(()->{try{JSONObject session=screenTicket();runOnUiThread(()->{opening=false;if(visible&&!isFinishing()){record("Tela remota","Autorizada","O PC autorizou a sessão de tela.");showScreen(session);}else if(screenButton!=null){screenButton.setEnabled(true);screenButton.setText("Abrir tela");}});}catch(Exception e){runOnUiThread(()->{opening=false;record("Tela remota","Erro",error(e));if(message!=null)message.setText(error(e));if(screenButton!=null){screenButton.setText("Abrir tela");screenButton.setEnabled(pcAuthenticated);}});}});}
-    private JSONObject screenTicket()throws Exception{
-        JSONObject options=new JSONObject().put("mode",getPreferences(0).getString("stream_mode","auto")).put("profile",getPreferences(0).getString("stream_profile","balanced"));
-        if(matchDisplay()&&!getPreferences(0).getString("stream_mode","auto").equals("vnc")){
+    private JSONObject screenTicket()throws Exception{return screenTicket(false);}
+    private JSONObject screenTicket(boolean temporaryCompatibility)throws Exception{
+        String mode=temporaryCompatibility?"vnc":getPreferences(0).getString("stream_mode","auto");
+        JSONObject options=new JSONObject().put("mode",mode).put("profile",getPreferences(0).getString("stream_profile","balanced"));
+        if(matchDisplay()&&!mode.equals("vnc")){
             android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
             options.put("displayProtocol",2);options.put("display",new JSONObject().put("width",Math.max(metrics.widthPixels,metrics.heightPixels)).put("height",Math.min(metrics.widthPixels,metrics.heightPixels)));
         }
@@ -264,6 +266,7 @@ public class MainActivity extends Activity {
         JSONObject session=api("/ticket","POST",options);
         if(options.has("videoCodec")&&!session.optString("videoCodec").equals("hevc"))throw new IOException("Atualize o componente de transmissão do PC para usar H.265.");
         if(options.has("display")&&session.optInt("displayProtocol",0)<2)throw new IOException("Atualize o componente de vídeo do PC para transmitir a tela completa em Full HD.");
+        if(temporaryCompatibility&&"vnc".equals(session.optString("renderer")))session.put("temporaryCompatibility",true);
         return session;
     }
     private boolean matchDisplay(){return getPreferences(0).getBoolean("match_display",getResources().getConfiguration().smallestScreenWidthDp>=600);}
@@ -312,7 +315,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void webVideo(){getPreferences(0).edit().putString("stream_renderer","web").apply();reconnect();}
 
         @JavascriptInterface public void viewMode(String mode){if(mode.equals("fit")||mode.equals("fill"))getPreferences(0).edit().putString("view_mode",mode).apply();}
-        @JavascriptInterface public void reconnect(){
+        @JavascriptInterface public void reconnect(){reconnectWithMode(false);}
+        @JavascriptInterface public void reconnectCompatible(){reconnectWithMode(true);}
+        private void reconnectWithMode(boolean temporaryCompatibility){
             runOnUiThread(()->{
                 WebView target=screen;
                 if(target==null||!visible||isFinishing()||reconnecting)return;
@@ -320,7 +325,7 @@ public class MainActivity extends Activity {
                 if(nativeVideo!=null)nativeVideo.pause();
                 io.execute(()->{
                     try{
-                        JSONObject session=screenTicket();
+                        JSONObject session=screenTicket(temporaryCompatibility);
                         runOnUiThread(()->{
                             reconnecting=false;
                             if(screen==target&&visible)deliverSession(session);
